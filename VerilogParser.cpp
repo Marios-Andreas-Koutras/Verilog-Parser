@@ -1,29 +1,22 @@
-#include <iostream>
-#include <fstream>
-#include <string>
-#include <vector>
-#include <sstream>
-#include <algorithm>
-#include <stack>
+#include "GateTypes.hpp"
 
-#include "GATE_TYPES.h"
+unsigned int n_inputs = 0, n_outputs = 0, n_wires = 0, n_gates = 0;
 
-struct edge {
-    std::string name;
-    short unsigned int state;
+void initialize_pointers(wire** ptr, unsigned int size) {
+    for (unsigned i = 0; i < size; i++) {
+        ptr[i] = NULL;
+    }
+}
 
-    gate* from;
-    gate* to;
-};
-
-
-static std::vector<struct edge> get_chunk(std::string key, std::vector<std::string> tokens, std::ifstream& file) {
+wire **get_chunk(std::string key, std::vector<std::string> tokens, std::ifstream& file) {
 
     std::string line;
     std::string token;
     size_t i;
 
-    std::vector<struct edge> edges;
+    wire** wires;
+    wires = new wire*[MAX_WIRES];
+    initialize_pointers(wires, MAX_WIRES);
 
     while (true) {
 
@@ -44,15 +37,36 @@ static std::vector<struct edge> get_chunk(std::string key, std::vector<std::stri
             i = 0;
 
         for (; i < tokens.size(); i++) {
-            struct edge temp;
-            temp.name = tokens[i];
-            temp.state = 0;
-
-            edges.push_back(temp);
+            if (tokens[i] == "VDD" || tokens[i] == "GND") {
+                continue;
+            }
+            wire* tmp = new wire(tokens[i], 0);
+            if (key == "input") {
+                wires[n_inputs] = tmp;
+                n_inputs++;
+            }
+            else if (key == "output") {
+                wires[n_outputs] = tmp;
+                n_outputs++;
+            }
+            else {
+                wires[n_wires] = tmp;
+                n_wires++;
+            }
         }
         if (tokens.back()[tokens.back().size() - 1] == ';') {
-            edges[edges.size() - 1].name.erase(remove(edges[edges.size() - 1].name.begin(), edges[edges.size() - 1].name.end(), ';'));
-            //std::cout << nodes[nodes.size() - 1].name << std::endl;
+            tokens[tokens.size() - 1].erase(remove(tokens[tokens.size() - 1].begin(), tokens[tokens.size() - 1].end(), ';'));
+
+            if (key == "input") {
+                wires[n_inputs - 1]->set_name(tokens[tokens.size() - 1]);
+            }
+            else if (key == "output") {
+                wires[n_outputs - 1]->set_name(tokens[tokens.size() - 1]);
+            }
+            else {
+                wires[n_wires - 1]->set_name(tokens[tokens.size() - 1]);
+            }
+
             break;
         }
         else {
@@ -61,34 +75,10 @@ static std::vector<struct edge> get_chunk(std::string key, std::vector<std::stri
         }
     }
 
-    return edges;
+    return wires;
 }
 
-
-static void initialize_ptrs(std::vector<struct edge> *inputs, std::vector<struct edge> *outputs, std::vector<struct edge> *wires) {
-    
-    short unsigned i;
-
-    for (i = 0; i < inputs->size(); i++) {
-        inputs->at(i).from = NULL;
-        inputs->at(i).to = NULL;
-        inputs->at(i).state = 0;
-    }
-
-    for (i = 0; i < outputs->size(); i++) {
-        outputs->at(i).from = NULL;
-        outputs->at(i).to = NULL;
-        outputs->at(i).state = 0;
-    }
-
-    for (i = 0; i < wires->size(); i++) {
-        wires->at(i).from = NULL;
-        wires->at(i).to = NULL;
-        wires->at(i).state = 0;
-    }
-}
-
-std::vector<std::string> extractSubstringsInParentheses(const std::string& str) {
+std::vector<std::string> extract_substr_from_parentheses(const std::string& str) {
     std::vector<std::string> substrings;
     std::stack<int> parenthesesStack;
 
@@ -106,48 +96,147 @@ std::vector<std::string> extractSubstringsInParentheses(const std::string& str) 
         }
     }
 
+    substrings.pop_back();
     return substrings;
 }
 
-std::vector<struct edge> get_edges(std::vector<struct edge> input,
-                                   std::vector<struct edge> output,
-                                   std::vector<struct edge> wire,
-                                   std::vector<std::string> edge_names) {
+std::vector<wire*> wire_names_to_ptrs(std::vector<std::string> wire_names, wire** wires, wire** inputs, wire** outputs) {
+    
+    short unsigned i, j;
+    std::vector<wire*> wire_ptrs;
 
-    std::vector<struct edge> a;
-
-    for (auto i = 0; i < edge_names.size(); i++) {
-        for (auto j = 0; j < input.size(); j++) {
-            if (input[j].name == edge_names[i]) {
-                a.push_back(input[j]);
+    for (i = 0; i < wire_names.size(); i++) {
+        for (j = 0; j < n_wires; j++) {
+            if (wire_names[i] == wires[j]->get_name()) {
+                wire_ptrs.push_back(wires[j]);
             }
         }
-        for (auto j = 0; j < output.size(); j++) {
-            if (output[j].name == edge_names[i]) {
-                a.push_back(output[j]);
+
+        for (j = 0; j < n_inputs; j++) {
+            if (wire_names[i] == inputs[j]->get_name()) {
+                wire_ptrs.push_back(inputs[j]);
             }
         }
-        for (auto j = 0; j < wire.size(); j++) {
-            if (wire[j].name == edge_names[i]) {
-                a.push_back(wire[j]);
+
+        for (j = 0; j < n_outputs; j++) {
+            if (wire_names[i] == outputs[j]->get_name()) {
+                wire_ptrs.push_back(outputs[j]);
             }
         }
     }
-    return a;
+
+    return wire_ptrs;
 }
 
+static void print_info(wire** wires, wire** inputs, wire** outputs, gate** gates) {
+    std::cout << "\nWIRE INFO" << std::endl;
+    for (short unsigned i = 0; i < n_wires; i++) {
+        std::cout << "Wire " << wires[i]->get_name() << ": from " << wires[i]->get_from() << " to ";
+        std::vector<gate*>to = wires[i]->get_to();
+        for (short unsigned j = 0; j < to.size(); j++) {
+            std::cout << to[j]->get_name() << " ";
+        }
+        std::cout << std::endl;
+    }
 
-int main() {
-    //std::ifstream file("./input_files/s27_mapped.txt");
+    std::cout << "\nINPUT INFO" << std::endl;
+    for (short unsigned i = 0; i < n_inputs; i++) {
+        std::cout << "Input " << inputs[i]->get_name() << ": from " << inputs[i]->get_from() << " to ";
+        std::vector<gate*>to = inputs[i]->get_to();
+        if (to.size() == 0) {
+            std::cout << "-";
+        }
+        else {
+            for (short unsigned j = 0; j < to.size(); j++) {
+                std::cout << to[j]->get_name() << " ";
+            }
+        }
+        std::cout << std::endl;
+    }
+
+    std::cout << "\nOUTPUT INFO" << std::endl;
+    for (short unsigned i = 0; i < n_outputs; i++) {
+        std::cout << "Output " << outputs[i]->get_name() << ": from " << outputs[i]->get_from() << " to ";
+        std::vector<gate*>to = outputs[i]->get_to();
+        for (short unsigned j = 0; j < to.size(); j++) {
+            std::cout << to[j]->get_name() << " ";
+        }
+        std::cout << std::endl;
+    }
+
+    std::cout << "\nGATE INFO" << std::endl;
+    for (short unsigned i = 0; i < n_gates; i++) {
+        std::cout << "Gate: " << gates[i]->get_name() << " Inputs: ";
+        std::vector<wire*> inputs = gates[i]->get_inputs();
+        if (inputs.size() == 0) {
+            std::cout << "-";
+        }
+        else {
+            for (short unsigned j = 0; j < inputs.size(); j++) {
+                std::cout << inputs[j]->get_name() << " ";
+            }
+        }
+        std::cout << "| Output: " << gates[i]->get_output()->get_name();
+
+        std::cout << std::endl;
+    }
+
+}
+
+void simulate(wire** inputs) {
+    
+    int n_combinations = 1 << n_inputs;
+    short unsigned i, j;
+    int** input_combinations;
+
+    input_combinations = new int* [n_combinations];
+    for (i = 0; i < n_combinations; i++) {
+        input_combinations[i] = new int[n_inputs];
+    }
+    for (i = 0; i < n_combinations; i++) {
+        for (int j = n_inputs - 1; j >= 0; j--) {
+            input_combinations[i][j] = (i >> j) & 1;
+        }
+    }
+
+    /*
+    for (i = 0; i < n_combinations; i++) {
+        for (j = 0; j < n_inputs; j++) {
+            if (j == n_inputs - 1) {
+                std::cout << input_combinations[i][j] << std::endl;
+            }
+            else {
+                std::cout << input_combinations[i][j] << " ";
+            }
+        }
+    }*/
+
+    for (i = 0; i < n_inputs; i++) {
+        inputs[i]->set_state(0);
+    }
+
+
+    for (i = 0; i < n_combinations; i++) {
+        delete[] input_combinations[i];
+    }
+    delete[] input_combinations;
+}
+
+int main(){
     std::ifstream file("./input_files/s27_mapped.txt");
-    std::string line;
 
+    std::string line;
     std::vector<std::string> tokens;
 
-    std::vector<struct edge> inputs;
-    std::vector<struct edge> outputs;
-    std::vector<struct edge> wires;
-    std::vector<gate> gates;
+    wire** wires = NULL;
+    wire** inputs = NULL;
+    wire** outputs = NULL;
+    gate** gates = NULL;
+
+    gates = new gate*[MAX_GATES];
+    for (short unsigned i = 0; i < MAX_GATES; i++) {
+        gates[i] = NULL;
+    }
 
     if (file.is_open()) {
         while (std::getline(file, line)) {
@@ -156,6 +245,9 @@ int main() {
                 continue;
             }
             if (line.rfind("module", 0) == 0) {
+                continue;
+            }
+            if (line.rfind("endmodule", 0) == 0) {
                 continue;
             }
             std::stringstream ss(line);
@@ -167,50 +259,48 @@ int main() {
             if (tokens[0] == "input") { // Read inputs
                 inputs = get_chunk(std::string("input"), tokens, file);
             }
-
             else if (tokens[0] == "output") { // Read outputs
                 outputs = get_chunk(std::string("output"), tokens, file);
             }
-
             else if (tokens[0] == "wire") {
                 wires = get_chunk(std::string("wire"), tokens, file);
-
-
             }
-
             else {
                 std::stringstream ss(line);
                 //std::cout << line << std::endl;
-                //break;
 
                 while (ss >> token) {
                     tokens.push_back(token);
                 }
-
-                //std::cout << line << std::endl;
-
-                if (tokens[0] == "DFF_X1") {
-
-                    std::vector<std::string> _tokens = extractSubstringsInParentheses(line);
-                    std::vector<struct edge> curr_edges;
-
-                    /*
-                    for (short unsigned i = 0; i < _tokens.size(); i++) {
-                        std::cout << _tokens[i] << std::endl;
-                    }*/
-
-                    curr_edges = get_edges(inputs, outputs, wires, _tokens);
-
-                    for (short unsigned i = 0; i < curr_edges.size(); i++) {
-                        std::cout << curr_edges[i].name << std::endl;
-                    }
-
-                    //gate g(tokens[0], tokens[1], _tokens);
+                //std::cout << "Tokens: " << std::endl;
+                for (short unsigned i = 0; i < tokens.size(); i++) {
+                    //std::cout << tokens[i] << std::endl;
                 }
 
-                break;
-            }
+                /*
+                    Get the wires that exist within parentheses and store them to _tokens
+                */
+                std::vector<std::string> _tokens = extract_substr_from_parentheses(line);
 
+                std::vector<wire*> temp_inputs, temp_outputs;
+                temp_inputs = wire_names_to_ptrs(std::vector<std::string>(_tokens.begin(), _tokens.end() - 1), wires, inputs, outputs);
+                temp_outputs = wire_names_to_ptrs(std::vector<std::string>(_tokens.end()-1, _tokens.end()), wires, inputs, outputs);
+
+                gate* g = new gate(tokens[0], tokens[1], temp_inputs, temp_outputs[0]);
+                gates[n_gates] = g;
+                n_gates++;
+
+                    
+                for (short unsigned i = 0; i < temp_inputs.size(); i++) {
+                    //std::cout << "Assigning " << g->get_name() << " to " << temp_inputs[i]->get_name() << std::endl;
+                    temp_inputs[i]->set_to(g);
+                }
+                for (short unsigned i = 0; i < temp_outputs.size(); i++) {
+                    //std::cout << "Assigning " << g->get_name() << " from " << temp_outputs[i]->get_name() << std::endl;
+                    temp_outputs[i]->set_from(g);
+                }
+                putchar('\n');
+            }
             tokens.clear();
         }
 
@@ -218,20 +308,12 @@ int main() {
     }
     else {
         std::cerr << "Failed to open file" << std::endl;
-    }
-    /*
-    for (int i = 0; i < inputs.size(); i++) {
-        std::cout << inputs.at(i).name << std::endl;
+        return EXIT_FAILURE;
     }
 
-    for (int i = 0; i < outputs.size(); i++) {
-        std::cout << outputs.at(i).name << std::endl;
-    }
+    print_info(wires, inputs, outputs, gates);
 
-    for (int i = 0; i < wires.size(); i++) {
-        std::cout << wires.at(i).name << std::endl;
-    }*/
+    simulate(inputs);
 
-
-    return 0;
+    return EXIT_SUCCESS;
 }
