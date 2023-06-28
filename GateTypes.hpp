@@ -8,6 +8,7 @@
 #include <sstream>
 #include <algorithm>
 #include <stack>
+#include <iomanip>
 
 #define MAX_WIRES 4000
 #define MAX_GATES 4000
@@ -25,18 +26,28 @@ private:
 	std::vector<wire*> inputs;
 	wire* output;
 
+	wire* Q;
+	wire* QN;
+
+	wire* output_Q;
+	wire* output_QN;
+
 public:
 
 	gate(std::string type, std::string name, std::vector<wire*> inputs, wire* output);
+	gate(std::string type, std::string name, std::vector<wire*> inputs, wire* Q, wire* QN);
 
 	std::string get_name();
-	//short unsigned get_gate_output();
+	void set_gate_output();
 
 	void set_inputs(std::vector<wire*>inputs);
 	void set_output(wire* output);
 
 	std::vector<wire*> get_inputs();
-	wire* get_output();
+	std::vector<wire*> get_output();
+
+	std::string get_type();
+
 };
 
 
