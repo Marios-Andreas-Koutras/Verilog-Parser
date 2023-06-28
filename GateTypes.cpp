@@ -12,13 +12,112 @@ std::string gate::get_name() {
 gate::gate(std::string type, std::string name, std::vector<wire*> inputs, wire* output) {
 	this->type = type;
 	this->name = name;
+
 	this->inputs = inputs;
 	this->output = output;
+
+	this->Q = NULL;
+	this->QN = NULL;
 }
-/*
-short unsigned int gate::get_gate_output() {
+gate::gate(std::string type, std::string name, std::vector<wire*> inputs, wire* Q, wire* QN) {
+	this->type = type;
+	this->name = name;
+
+	this->inputs = inputs;
+	this->output = NULL;
+
+	this->Q = Q;
+	this->QN = QN;
+}
+
+void gate::set_gate_output() {
 	
-}*/
+	if (this->type == "DFF_X1") {
+		if (first_input == L && second_input == H) {
+			if (this->Q) {
+				Q->set_state(L);
+			}
+			if (this->QN) {
+				QN->set_state(H);
+			}
+		}
+		else if (first_input == H && second_input == H) {
+			if (this->Q) {
+				Q->set_state(H);
+			}
+			if (this->QN) {
+				QN->set_state(L);
+			}
+		}
+		else if (second_input == L) {
+			if (this->Q) {
+				Q->set_state(first_input);
+			}
+			if (this->QN) {
+				if (first_input == H) {
+					QN->set_state(L);
+				}
+				else {
+					QN->set_state(H);
+				}
+			}
+		}
+	}
+
+	else if (this->type == "INV_X1") {
+		if (first_input == L) {
+			output->set_state(H);
+		}
+		else {
+			output->set_state(L);
+		}
+	}
+
+	else if (this->type == "NAND3_X1") {
+		if (first_input == H && second_input == H && third_input == H) {
+			output->set_state(H);
+		}
+		else {
+			output->set_state(L);
+		}
+	}
+
+	else if (this->type == "OR2_X1") {
+		if (first_input == L && second_input == L) {
+			output->set_state(L);
+		}
+		else{
+			output->set_state(H);
+		}
+	}
+
+	else if (this->type == "NAND2_X1") {
+		if (first_input == H && second_input == H) {
+			output->set_state(L);
+		}
+		else {
+			output->set_state(H);
+		}
+	}
+
+	else if (this->type == "NOR2_X1") {
+		if (first_input == L && second_input == L) {
+			output->set_state(H);
+		}
+		else {
+			output->set_state(L);
+		}
+	}
+
+	else if (this->type == "AND2_X1") {
+		if (first_input == H && second_input == H) {
+			output->set_state(H);
+		}
+		else {
+			output->set_state(L);
+		}
+	}
+}
 
 void gate::set_inputs(std::vector<wire *>inputs) {
 	this->inputs = inputs;
@@ -27,12 +126,25 @@ void gate::set_output(wire* output) {
 	this->output = output;
 }
 
+std::string gate::get_type() {
+	return this->type;
+}
+
 std::vector<wire*> gate::get_inputs() {
 	return this->inputs;
 }
 
-wire* gate::get_output() {
-	return this->output;
+std::vector<wire*> gate::get_output() {
+	std::vector<wire*> t;
+	if (this->type != "DFF_X1") {
+		t.push_back(this->output);
+	}
+	else {
+		t.push_back(this->Q);
+		t.push_back(this->QN);
+	}
+
+	return t;
 }
 
 
