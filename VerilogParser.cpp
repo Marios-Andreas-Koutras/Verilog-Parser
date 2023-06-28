@@ -176,7 +176,27 @@ static void print_info(wire** wires, wire** inputs, wire** outputs, gate** gates
                 std::cout << inputs[j]->get_name() << " ";
             }
         }
-        std::cout << "| Output: " << gates[i]->get_output()->get_name();
+        std::vector<wire*> out = gates[i]->get_output();
+        std::cout << "| Output: ";
+
+        if (gates[i]->get_type() == "DFF_X1") {
+            if (out[0]) {
+                std::cout << "Q : " << out[0]->get_name() << "|";
+            }
+            else {
+                std::cout << "Q : - |";
+            }
+            if (out[1]) {
+                std::cout << " QN: " << out[1]->get_name();
+            }
+            else {
+                std::cout << " QN: - ";
+            }
+            
+        }
+        else {
+            std::cout << out[0]->get_name();
+        }
 
         std::cout << std::endl;
     }
@@ -199,20 +219,24 @@ void simulate(wire** inputs) {
         }
     }
 
-    /*
+    
     for (i = 0; i < n_combinations; i++) {
-        for (j = 0; j < n_inputs; j++) {
-            if (j == n_inputs - 1) {
+        for (int j = n_inputs - 1; j >= 0; j--) {
+            if (j == 0) {
                 std::cout << input_combinations[i][j] << std::endl;
             }
             else {
                 std::cout << input_combinations[i][j] << " ";
             }
         }
-    }*/
+    }
 
     for (i = 0; i < n_inputs; i++) {
         inputs[i]->set_state(0);
+    }
+
+    for (i = 0; i < n_inputs; i++) {
+        //inputs[i]-
     }
 
 
@@ -269,12 +293,12 @@ int main(){
                 std::stringstream ss(line);
                 //std::cout << line << std::endl;
 
-                while (ss >> token) {
-                    tokens.push_back(token);
-                }
+                //while (ss >> token) {
+                //    tokens.push_back(token);
+                //}
                 //std::cout << "Tokens: " << std::endl;
                 for (short unsigned i = 0; i < tokens.size(); i++) {
-                    //std::cout << tokens[i] << std::endl;
+                    std::cout << tokens[i] << std::endl;
                 }
 
                 /*
@@ -283,10 +307,48 @@ int main(){
                 std::vector<std::string> _tokens = extract_substr_from_parentheses(line);
 
                 std::vector<wire*> temp_inputs, temp_outputs;
-                temp_inputs = wire_names_to_ptrs(std::vector<std::string>(_tokens.begin(), _tokens.end() - 1), wires, inputs, outputs);
-                temp_outputs = wire_names_to_ptrs(std::vector<std::string>(_tokens.end()-1, _tokens.end()), wires, inputs, outputs);
 
-                gate* g = new gate(tokens[0], tokens[1], temp_inputs, temp_outputs[0]);
+                if (tokens[0] != "DFF_X1") {
+                    temp_inputs = wire_names_to_ptrs(std::vector<std::string>(_tokens.begin(), _tokens.end() - 1), wires, inputs, outputs);
+                    temp_outputs = wire_names_to_ptrs(std::vector<std::string>(_tokens.end() - 1, _tokens.end()), wires, inputs, outputs);
+                }
+                else {
+                    if (_tokens.size() == 4) {
+                        temp_inputs = wire_names_to_ptrs(std::vector<std::string>(_tokens.begin(), _tokens.end() - 2), wires, inputs, outputs);
+                        temp_outputs = wire_names_to_ptrs(std::vector<std::string>(_tokens.end() - 2, _tokens.end()), wires, inputs, outputs);
+                    }
+                    else {
+                        bool found_Q = false;
+                        for (short unsigned i = 0; i < tokens.size(); i++) {
+                            if (tokens[i].find(".Q(") != std::string::npos) {
+                                found_Q = true;
+                                break;
+                            }
+                        }
+
+                        temp_inputs = wire_names_to_ptrs(std::vector<std::string>(_tokens.begin(), _tokens.end() - 1), wires, inputs, outputs);
+                        if (found_Q) {
+                            temp_outputs = wire_names_to_ptrs(std::vector<std::string>(_tokens.end() - 1, _tokens.end()), wires, inputs, outputs);
+                            temp_outputs.push_back(NULL);
+                        }
+                        else {
+                            temp_outputs.push_back(NULL);
+                            temp_outputs.push_back(wire_names_to_ptrs(std::vector<std::string>(_tokens.end() - 1, _tokens.end()), wires, inputs, outputs)[0]);
+                        }
+                    }
+                }
+                
+
+                //INCOMPLETE - ADD IF ELSE THAT INITIALIZES THE Q AND QN OF DFF_X1 ACCORDINGLY
+                gate* g = NULL;
+                if (tokens[0] != "DFF_X1") {
+                    g = new gate(tokens[0], tokens[1], temp_inputs, temp_outputs[0]);
+                }
+                else {
+                    g = new gate(tokens[0], tokens[1], temp_inputs, temp_outputs[0], temp_outputs[1]);
+                }
+                
+                //INCOMPLETE - ADD IF ELSE THAT INITIALIZES THE Q AND QN OF DFF_X1 ACCORDINGLY
                 gates[n_gates] = g;
                 n_gates++;
 
@@ -297,7 +359,9 @@ int main(){
                 }
                 for (short unsigned i = 0; i < temp_outputs.size(); i++) {
                     //std::cout << "Assigning " << g->get_name() << " from " << temp_outputs[i]->get_name() << std::endl;
-                    temp_outputs[i]->set_from(g);
+                    if (temp_outputs[i]) {
+                        temp_outputs[i]->set_from(g);
+                    }
                 }
                 putchar('\n');
             }
@@ -313,7 +377,7 @@ int main(){
 
     print_info(wires, inputs, outputs, gates);
 
-    simulate(inputs);
+    //simulate(inputs);
 
     return EXIT_SUCCESS;
 }
