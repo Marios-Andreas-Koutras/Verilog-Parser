@@ -73,7 +73,6 @@ public:
 	short unsigned get_state();
 	void set_state(short unsigned state);
 
-
 };
 
 #endif
