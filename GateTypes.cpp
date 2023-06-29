@@ -31,34 +31,23 @@ gate::gate(std::string type, std::string name, std::vector<wire*> inputs, wire* 
 }
 
 void gate::set_gate_output() {
-	
+
 	if (this->type == "DFF_X1") {
-		if (first_input == L && second_input == H) {
-			if (this->Q) {
-				Q->set_state(L);
-			}
-			if (this->QN) {
-				QN->set_state(H);
-			}
-		}
-		else if (first_input == H && second_input == H) {
-			if (this->Q) {
-				Q->set_state(H);
-			}
-			if (this->QN) {
-				QN->set_state(L);
-			}
-		}
-		else if (second_input == L) {
-			if (this->Q) {
-				Q->set_state(first_input);
-			}
-			if (this->QN) {
-				if (first_input == H) {
-					QN->set_state(L);
+		if (second_input == H) {
+			if (first_input == L) {
+				if (this->Q) {
+					Q->set_state(L);
 				}
-				else {
+				if (this->QN) {
 					QN->set_state(H);
+				}
+			}
+			else {
+				if (this->Q) {
+					Q->set_state(H);
+				}
+				if (this->QN) {
+					QN->set_state(L);
 				}
 			}
 		}
@@ -75,10 +64,10 @@ void gate::set_gate_output() {
 
 	else if (this->type == "NAND3_X1") {
 		if (first_input == H && second_input == H && third_input == H) {
-			output->set_state(H);
+			output->set_state(L);
 		}
 		else {
-			output->set_state(L);
+			output->set_state(H);
 		}
 	}
 
