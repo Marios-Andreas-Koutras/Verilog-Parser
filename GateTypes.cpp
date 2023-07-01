@@ -33,24 +33,18 @@ gate::gate(std::string type, std::string name, std::vector<wire*> inputs, wire* 
 void gate::set_gate_output() {
 
 	if (this->type == "DFF_X1") {
-		if (second_input == H) {
-			if (first_input == L) {
-				if (this->Q) {
-					Q->set_state(L);
-				}
-				if (this->QN) {
-					QN->set_state(H);
-				}
+		if (second_input == L) {
+			return;
+		}
+		else {
+			if (Q) {
+				Q->set_state(first_input);
 			}
-			else {
-				if (this->Q) {
-					Q->set_state(H);
-				}
-				if (this->QN) {
-					QN->set_state(L);
-				}
+			if (QN) {
+				QN->set_state(NOT(first_input));
 			}
 		}
+		return;
 	}
 
 	else if (this->type == "INV_X1") {
@@ -60,6 +54,7 @@ void gate::set_gate_output() {
 		else {
 			output->set_state(L);
 		}
+		return;
 	}
 
 	else if (this->type == "NAND3_X1") {
@@ -69,6 +64,7 @@ void gate::set_gate_output() {
 		else {
 			output->set_state(H);
 		}
+		return;
 	}
 
 	else if (this->type == "OR2_X1") {
@@ -78,6 +74,7 @@ void gate::set_gate_output() {
 		else{
 			output->set_state(H);
 		}
+		return;
 	}
 
 	else if (this->type == "NAND2_X1") {
@@ -87,6 +84,7 @@ void gate::set_gate_output() {
 		else {
 			output->set_state(H);
 		}
+		return;
 	}
 
 	else if (this->type == "NOR2_X1") {
@@ -96,6 +94,25 @@ void gate::set_gate_output() {
 		else {
 			output->set_state(L);
 		}
+		return;
+	}
+	else if (this->type == "NOR3_X1") {
+		if (first_input == L && second_input == L && third_input == L) {
+			output->set_state(H);
+		}
+		else {
+			output->set_state(L);
+		}
+		return;
+	}
+	else if (this->type == "NOR4_X1") {
+		if (first_input == L && second_input == L && third_input == L && fourth_input == L) {
+			output->set_state(H);
+		}
+		else {
+			output->set_state(L);
+		}
+		return;
 	}
 
 	else if (this->type == "AND2_X1") {
@@ -105,6 +122,7 @@ void gate::set_gate_output() {
 		else {
 			output->set_state(L);
 		}
+		return;
 	}
 }
 
@@ -145,6 +163,8 @@ wire::wire(std::string name, short unsigned int state) {
 	this->name = name;
 	this->state = state;
 
+	this->set = false;
+
 	this->from = NULL;
 }
 
@@ -156,13 +176,8 @@ void wire::set_to(gate* to) {
 	this->to.push_back(to);
 }
 
-std::string wire::get_from() {
-	if (this->from) {
-		return this->from->get_name();
-	}
-	else {
-		return "-";
-	}
+gate* wire::get_from() {
+	return this->from;
 }
 
 std::vector<gate *> wire::get_to() {
@@ -171,6 +186,13 @@ std::vector<gate *> wire::get_to() {
 
 void wire::set_name(std::string name) {
 	this->name = name;
+}
+
+void wire::was_set(bool x) {
+	this->set = x;
+}
+bool wire::is_set() {
+	return this->set;
 }
 
 std::string wire::get_name() {
@@ -183,4 +205,5 @@ short unsigned wire::get_state() {
 
 void wire::set_state(short unsigned state) {
 	this->state = state;
+	this->was_set(true);
 }
