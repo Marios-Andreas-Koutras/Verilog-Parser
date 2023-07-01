@@ -8,13 +8,20 @@
 #include <sstream>
 #include <algorithm>
 #include <stack>
-#include <iomanip>
+#include <chrono>
+#include <thread>
+#include <random>
+#include <cstdint>
 
 #define MAX_WIRES 4000
 #define MAX_GATES 4000
 
+#define SET_PROBABILITY 70
+
 #define H 1
 #define L 0
+
+#define NOT(x) (!(x))
 
 class wire;
 class gate;
@@ -29,15 +36,17 @@ private:
 	wire* Q;
 	wire* QN;
 
-	wire* output_Q;
-	wire* output_QN;
-
 public:
-
+	//Gate constructor
 	gate(std::string type, std::string name, std::vector<wire*> inputs, wire* output);
+
+	//DFF_X1 Constructor
 	gate(std::string type, std::string name, std::vector<wire*> inputs, wire* Q, wire* QN);
 
+	//Get gate name
 	std::string get_name();
+
+	//Set the gate's output depending on the inputs vector
 	void set_gate_output();
 
 	void set_inputs(std::vector<wire*>inputs);
@@ -56,6 +65,7 @@ class wire {
 private:
 	std::string name;
 	short unsigned int state;
+	bool set;
 
 	gate* from;
 	std::vector<gate*> to;
@@ -65,8 +75,10 @@ public:
 	void set_from(gate* from);
 	void set_to(gate* to);
 	void set_name(std::string name);
+	void was_set(bool x);
+	bool is_set();
 
-	std::string get_from();
+	gate* get_from();
 	std::vector<gate*> get_to();
 
 	std::string get_name();
