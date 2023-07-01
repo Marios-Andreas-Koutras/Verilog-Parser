@@ -1,6 +1,6 @@
 #include "GateTypes.hpp"
 
-int n_inputs = 0, n_outputs = 0, n_wires = 0, n_gates = 0;
+size_t n_inputs = 0, n_outputs = 0, n_wires = 0, n_gates = 0;
 
 void initialize_pointers(wire** ptr, unsigned int size) {
     for (unsigned i = 0; i < size; i++) {
@@ -82,7 +82,7 @@ std::vector<std::string> extract_substr_from_parentheses(const std::string& str)
     std::vector<std::string> substrings;
     std::stack<int> parenthesesStack;
 
-    for (int i = 0; i < str.length(); i++) {
+    for (long unsigned int i = 0; i < str.length(); i++) {
         if (str[i] == '(') {
             parenthesesStack.push(i);
         }
@@ -313,34 +313,29 @@ const bool all_wires_set(wire** in, wire** w, wire** out) {
 
 unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
     
-    int n_combinations = 1 << n_inputs;
+    long unsigned int n_combinations = 1 << n_inputs;
     long unsigned int i, j, k;
-    int** input_combinations;
-    unsigned short* primary_outputs;
+    short unsigned int** input_combinations;
+    short unsigned* primary_outputs;
 
-    input_combinations = new int* [n_combinations];
-    primary_outputs = new unsigned short [n_combinations];
+    input_combinations = new short unsigned* [n_combinations];
+    primary_outputs = new short unsigned [n_combinations];
     for (i = 0; i < n_combinations; i++) {
-        input_combinations[i] = new int[n_inputs];
+        input_combinations[i] = new short unsigned[n_inputs];
     }
 
-    for (int i = 0; i < n_combinations; ++i) {
-        for (int j = 0; j < n_inputs; ++j) {
+    for (i = 0; i < n_combinations; i++) {
+        for (j = 0; j < n_inputs; j++) {
             input_combinations[i][j] = (i >> j) & 1;
         }
     }
     
     for (i = 0; i < n_combinations; i++) {
-
-        if (i == 16) {
-            printf("");
-        }
-
         if (i == 0) {
             for (j = 0; j < n_inputs; j++) {
                 std::cout << inputs[j]->get_name() << " ";
             }
-            for (j = 0; j < n_outputs; j++) {
+            for (j = 0; j < (size_t)n_outputs; j++) {
                 if (j == 0) {
                     putchar('|');
                 }
@@ -411,8 +406,8 @@ unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
                     }
                 }
             }
-            if (visited_primary_output.size() == n_outputs && more_than_n_passes(passes, 3)) {
-                for (k = 0; k < n_outputs; k++) {
+            if (visited_primary_output.size() == (size_t)n_outputs && more_than_n_passes(passes, 3)) {
+                for (k = 0; k < (size_t)n_outputs; k++) {
                     if (k == 0) {
                         putchar('|');
                     }
@@ -510,11 +505,7 @@ unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
 
 std::vector<gate*> find_SET_excluded_gates(gate **gates, wire** outputs, wire** wires) {
 
-    short unsigned i, j, k, l;
-    bool has_primary_output = false, has_non_primary_output = false;
-
-    putchar('\n');
-
+    short unsigned i;
     std::vector<gate*> excluded_gates;
 
     for (i = 0; i < n_outputs; i++) {
@@ -541,12 +532,10 @@ bool SET_appearance(const int probability) {
 }
 unsigned short* simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, gate** gates) {
 
-    int n_combinations = 1 << n_inputs;
-    int i, j, k;
-    bool steady_state = false;
+    size_t n_combinations = 1 << n_inputs;
+    size_t i, j, k;
     int** input_combinations;
     unsigned short* primary_outputs;
-    bool second_chance = false;
 
     input_combinations = new int* [n_combinations];
     primary_outputs = new unsigned short[n_combinations];
@@ -554,8 +543,8 @@ unsigned short* simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, 
         input_combinations[i] = new int[n_inputs];
     }
 
-    for (int i = 0; i < n_combinations; ++i) {
-        for (int j = 0; j < n_inputs; ++j) {
+    for (i = 0; i < (size_t)n_combinations; ++i) {
+        for (j = 0; j < (size_t)n_inputs; ++j) {
             input_combinations[i][j] = (i >> j) & 1;
         }
     }
@@ -563,16 +552,12 @@ unsigned short* simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, 
     std::vector<gate*> excluded_gates = find_SET_excluded_gates(gates, outputs, wires);
 
     for (i = 0; i < n_combinations; i++) {
-        second_chance = false;
-        if (i == 16) {
-            printf("");
-        }
 
         if (i == 0) {
-            for (j = 0; j < n_inputs; j++) {
+            for (j = 0; j < (size_t)n_inputs; j++) {
                 std::cout << inputs[j]->get_name() << " ";
             }
-            for (j = 0; j < n_outputs; j++) {
+            for (j = 0; j < (size_t)n_outputs; j++) {
                 if (j == 0) {
                     putchar('|');
                 }
@@ -585,13 +570,15 @@ unsigned short* simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, 
         for (j = n_inputs - 1; j >= 0; j--) {
             inputs[k]->set_state(input_combinations[i][j]);
             k++;
+            if(j == 0)
+                break;
         }
 
         std::vector<wire*> curr_wire_level;
         std::vector<gate*> curr_gate_level;
 
         //Initialize wires as the inputs;
-        for (j = 0; j < n_inputs; j++) {
+        for (j = 0; j < (size_t)n_inputs; j++) {
             curr_wire_level.push_back(inputs[j]);
             std::cout << inputs[j]->get_state() << "  ";
         }
@@ -823,9 +810,6 @@ int main(){
     }
 
     std::cout << ((double)soft_errors / (1 << n_inputs)) * 100 << "%\n";
-
-    long long unsigned int a = pow(2, 5);
-    std::cout << a;
 
     clean(inputs, outputs, wires, gates, outputs_without_SETs, outputs_with_SETs);
     return EXIT_SUCCESS;
