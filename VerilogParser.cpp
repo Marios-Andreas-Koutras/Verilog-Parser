@@ -1,6 +1,6 @@
 #include "GateTypes.hpp"
 
-unsigned int n_inputs = 0, n_outputs = 0, n_wires = 0, n_gates = 0;
+int n_inputs = 0, n_outputs = 0, n_wires = 0, n_gates = 0;
 
 void initialize_pointers(wire** ptr, unsigned int size) {
     for (unsigned i = 0; i < size; i++) {
@@ -314,7 +314,7 @@ const bool all_wires_set(wire** in, wire** w, wire** out) {
 unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
     
     int n_combinations = 1 << n_inputs;
-    int i, j, k;
+    long unsigned int i, j, k;
     int** input_combinations;
     unsigned short* primary_outputs;
 
@@ -353,6 +353,8 @@ unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
         for (j = n_inputs - 1; j >= 0; j--) {
             inputs[k]->set_state(input_combinations[i][j]);
             k++;
+            if (j == 0)
+                break;
         }
 
         std::vector<wire*> curr_wire_level;
