@@ -270,12 +270,16 @@ bool contains(const T* arr, size_t size, const T& element) {
 void reset_state(wire** inputs, wire** wires, wire** outputs) {
     for (short unsigned i = 0; i < n_wires; i++) {
         wires[i]->set_state(0);
+        wires[i]->was_set(false);
     }
     for (short unsigned i = 0; i < n_outputs; i++) {
         outputs[i]->set_state(0);
+        outputs[i]->was_set(false);
     }
     for (short unsigned i = 0; i < n_inputs; i++) {
         inputs[i]->set_state(0);
+        inputs[i]->was_set(false);
+
     }
 }
 
@@ -348,7 +352,7 @@ unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
         for (j = n_inputs - 1; j >= 0; j--) {
             inputs[k]->set_state(input_combinations[i][j]);
             k++;
-            if (j == 0)
+            if (k == n_inputs)
                 break;
         }
 
@@ -406,8 +410,8 @@ unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
                     }
                 }
             }
-            if (visited_primary_output.size() == (size_t)n_outputs && more_than_n_passes(passes, 3)) {
-                for (k = 0; k < (size_t)n_outputs; k++) {
+            if (visited_primary_output.size() == n_outputs && more_than_n_passes(passes, N_PASSES)) {
+                for (k = 0; k < n_outputs; k++) {
                     if (k == 0) {
                         putchar('|');
                     }
@@ -432,67 +436,6 @@ unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
             curr_gate_level.clear();
         }
     }
-
-    /*
-    inputs[0]->set_state(1);
-    inputs[1]->set_state(0);
-    inputs[2]->set_state(0);
-    inputs[3]->set_state(1);
-    inputs[4]->set_state(1);
-
-    std::vector<wire*> curr_wire_level;
-    std::vector<gate*> curr_gate_level;
-
-    //Initialize wires as the inputs;
-    for (i = 0; i < n_inputs; i++) {
-        curr_wire_level.push_back(inputs[i]);
-    }
-
-    while (1) {
-
-        for (i = 0; i < curr_wire_level.size(); i++) {
-
-            //Get the gates that the current inputs point to
-            if (!curr_wire_level[i]) {
-                continue;
-            }
-            std::vector<gate*> tmp = curr_wire_level[i]->get_to();
-
-            //Collect all unique gates to the current level
-            for (j = 0; j < tmp.size(); j++) {
-                if (contains(curr_gate_level, tmp[j]) == false) {
-                    curr_gate_level.push_back(tmp[j]);
-                }
-            }
-        }
-
-        for (i = 0; i < curr_gate_level.size(); i++) {
-            curr_gate_level[i]->set_gate_output();
-        }
-
-        for (i = 0; i < curr_wire_level.size(); i++) {
-            if (!curr_wire_level[i]) {
-                continue;
-            }
-            if (curr_wire_level[i]->get_name() == "G17") {
-                std::cout << curr_wire_level[i]->get_state() << std::endl;
-                break;
-            }
-        }
-
-        curr_wire_level.clear();
-        for (i = 0; i < curr_gate_level.size(); i++) {
-            std::vector<wire*> tmp = curr_gate_level[i]->get_output();
-
-            for (j = 0; j < tmp.size(); j++) {
-                if (contains(curr_wire_level, tmp[j]) == false) {
-                    curr_wire_level.push_back(tmp[j]);
-                }
-            }
-        }
-        curr_gate_level.clear();
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
-    }*/
 
     for (i = 0; i < n_combinations; i++) {
         delete[] input_combinations[i];
@@ -532,7 +475,7 @@ bool SET_appearance(const int probability) {
 }
 unsigned short* simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, gate** gates) {
 
-    size_t n_combinations = 1 << n_inputs;
+    size_t n_combinations = pow(2, n_inputs);
     size_t i, j, k;
     int** input_combinations;
     unsigned short* primary_outputs;
@@ -607,7 +550,9 @@ unsigned short* simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, 
             for (j = 0; j < curr_gate_level.size(); j++) {
 
                 curr_gate_level[j]->set_gate_output();
-
+                if (!more_than_n_passes(passes, N_PASSES - 1)) {
+                    continue;
+                }
                 if (SET_appearance(SET_PROBABILITY) == true) {
                     std::vector<wire*> tmp = curr_gate_level[j]->get_output();
                     if (tmp.size() == 2) {
@@ -643,7 +588,7 @@ unsigned short* simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, 
                     }
                 }
             }
-            if (visited_primary_output.size() == n_outputs && more_than_n_passes(passes, 3)) {
+            if (visited_primary_output.size() == n_outputs && more_than_n_passes(passes, N_PASSES)) {
                 for (k = 0; k < n_outputs; k++) {
                     if (k == 0) {
                         putchar('|');
@@ -696,6 +641,7 @@ int main() {
     }
 
     if (file.is_open()) {
+        bool input_found = false;
         while (std::getline(file, line)) {
 
             if (line[0] == '/' || line.empty()) {
@@ -712,8 +658,9 @@ int main() {
             while (ss >> token) {
                 tokens.push_back(token);
             }
-
+            
             if (tokens[0] == "input") { // Read inputs
+                input_found = true;
                 inputs = get_chunk(std::string("input"), tokens, file);
             }
             else if (tokens[0] == "output") { // Read outputs
@@ -721,6 +668,12 @@ int main() {
             }
             else if (tokens[0] == "wire") { // Read wires
                 wires = get_chunk(std::string("wire"), tokens, file);
+            }
+            else if (!input_found) {
+                ss.clear();
+                line.clear();
+                tokens.clear();
+                continue;
             }
             else {
                 std::stringstream ss(line);
