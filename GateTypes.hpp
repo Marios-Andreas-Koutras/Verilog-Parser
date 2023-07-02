@@ -16,7 +16,8 @@
 #define MAX_WIRES 4000
 #define MAX_GATES 4000
 
-#define SET_PROBABILITY 70
+#define SET_PROBABILITY 10
+#define N_PASSES 100
 
 #define H 1
 #define L 0
@@ -58,7 +59,6 @@ public:
 	std::string get_type();
 
 };
-
 
 
 class wire {
