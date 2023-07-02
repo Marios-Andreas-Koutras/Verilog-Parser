@@ -1,15 +1,9 @@
 #include "GateTypes.hpp"
 
-#define first_input (this->inputs[0]->get_state())
-#define second_input (this->inputs[1]->get_state())
-#define third_input (this->inputs[2]->get_state())
-#define fourth_input (this->inputs[3]->get_state())
-
-#define CK (this->inputs[1]->get_state())
-
-std::string gate::get_name() {
-	return this->name;
-}
+/*
+ * gate class method implementations
+ * See GateTypes.hpp for documentation
+*/
 
 gate::gate(std::string type, std::string name, std::vector<wire*> inputs, wire* output) {
 	this->type = type;
@@ -30,6 +24,10 @@ gate::gate(std::string type, std::string name, std::vector<wire*> inputs, wire* 
 
 	this->Q = Q;
 	this->QN = QN;
+}
+
+std::string gate::get_name() const {
+	return this->name;
 }
 
 void gate::set_gate_output() {
@@ -135,15 +133,15 @@ void gate::set_output(wire* output) {
 	this->output = output;
 }
 
-std::string gate::get_type() {
+std::string gate::get_type() const{
 	return this->type;
 }
 
-std::vector<wire*> gate::get_inputs() {
+std::vector<wire*> gate::get_inputs() const{
 	return this->inputs;
 }
 
-std::vector<wire*> gate::get_output() {
+std::vector<wire*> gate::get_output() const{
 	std::vector<wire*> t;
 	if (this->type != "DFF_X1") {
 		t.push_back(this->output);
@@ -157,15 +155,14 @@ std::vector<wire*> gate::get_output() {
 }
 
 
-
-
-
+/*
+ * wire class method implementations
+ * See GateTypes.hpp for documentation
+*/
 
 wire::wire(std::string name, short unsigned int state) {
 	this->name = name;
 	this->state = state;
-
-	this->set = false;
 
 	this->from = NULL;
 }
@@ -178,34 +175,27 @@ void wire::set_to(gate* to) {
 	this->to.push_back(to);
 }
 
-gate* wire::get_from() {
+gate* wire::get_from() const {
 	return this->from;
 }
 
-std::vector<gate *> wire::get_to() {
+std::vector<gate *> wire::get_to() const {
 	return this->to;
 }
 
-void wire::set_name(std::string name) {
+void wire::set_name(std::string name){
 	this->name = name;
 }
 
-void wire::was_set(bool x) {
-	this->set = x;
-}
-bool wire::is_set() {
-	return this->set;
-}
 
-std::string wire::get_name() {
+std::string wire::get_name() const {
 	return this->name;
 }
 
-short unsigned wire::get_state() {
+short unsigned wire::get_state() const {
 	return this->state;
 }
 
 void wire::set_state(short unsigned state) {
 	this->state = state;
-	this->was_set(true);
 }
