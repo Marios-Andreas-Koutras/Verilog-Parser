@@ -5,6 +5,8 @@
 #define third_input (this->inputs[2]->get_state())
 #define fourth_input (this->inputs[3]->get_state())
 
+#define CK (this->inputs[1]->get_state())
+
 std::string gate::get_name() {
 	return this->name;
 }
@@ -33,7 +35,7 @@ gate::gate(std::string type, std::string name, std::vector<wire*> inputs, wire* 
 void gate::set_gate_output() {
 
 	if (this->type == "DFF_X1") {
-		if (second_input == L) {
+		if (CK == L) {//Clock High to Low - Outputs remain the same
 			return;
 		}
 		else {
