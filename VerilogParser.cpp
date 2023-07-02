@@ -317,7 +317,7 @@ const bool all_wires_set(wire** in, wire** w, wire** out) {
 
 unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
 
-    long unsigned int n_combinations = 1 << n_inputs;
+    long unsigned int n_combinations = pow(2, n_inputs);
     long unsigned int i, j, k;
     short unsigned int** input_combinations;
     short unsigned* primary_outputs;
@@ -550,10 +550,10 @@ unsigned short* simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, 
             for (j = 0; j < curr_gate_level.size(); j++) {
 
                 curr_gate_level[j]->set_gate_output();
-                if (!more_than_n_passes(passes, N_PASSES - 1)) {
-                    continue;
+                if (!more_than_n_passes(passes, N_PASSES - 2)) {
+                    break;
                 }
-                if (SET_appearance(SET_PROBABILITY) == true) {
+                if (!contains(excluded_gates, curr_gate_level[j]) && SET_appearance(SET_PROBABILITY) == true) {
                     std::vector<wire*> tmp = curr_gate_level[j]->get_output();
                     if (tmp.size() == 2) {
                         if (tmp[0])
