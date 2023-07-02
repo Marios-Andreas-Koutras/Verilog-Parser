@@ -1,32 +1,34 @@
-#include "GateTypes.hpp"
+#include "utility.hpp"
 
 size_t n_inputs = 0, n_outputs = 0, n_wires = 0, n_gates = 0;
 
-void initialize_pointers(wire** ptr, unsigned int size) {
-    for (unsigned i = 0; i < size; i++) {
-        ptr[i] = NULL;
-    }
-}
-
-wire** get_chunk(std::string key, std::vector<std::string> tokens, std::ifstream& file) {
+/*
+ * Responsible for properly reading a "chunk" of data followed by a "key". The key could be either
+ * "input", "output" or "wire".
+ */
+wire** get_chunk(const std::string key, std::vector<std::string> tokens, std::ifstream& file) {
 
     std::string line;
     std::string token;
     size_t i;
 
+    //Create the pointer matrix of wires
+    //which depending on the key will either be the inputs,
+    //outputs or wires.
     wire** wires;
-    wires = new wire * [MAX_WIRES];
-    initialize_pointers(wires, MAX_WIRES);
+    wires = new wire* [MAX_WIRES];
+    initialize_pointers(wires, MAX_WIRES); //Set everything to NULL
 
     while (true) {
 
         if (tokens.empty() || tokens[0] != key) {
+            //Split line into tokens
             std::stringstream ss(line);
             while (ss >> token) {
                 tokens.push_back(token);
             }
         }
-
+        //Remove commas
         for (size_t i = 0; i < tokens.size(); i++) {
             tokens[i].erase(std::remove(tokens[i].begin(), tokens[i].end(), ','), tokens[i].end());
         }
@@ -40,6 +42,8 @@ wire** get_chunk(std::string key, std::vector<std::string> tokens, std::ifstream
             if (tokens[i] == "VDD" || tokens[i] == "GND") {
                 continue;
             }
+            //Create the new wire*. Initialize its state to L
+            //Add it to the inputs, outputs or wires depending on the key
             wire* tmp = new wire(tokens[i], L);
             if (key == "input") {
                 wires[n_inputs] = tmp;
@@ -54,6 +58,7 @@ wire** get_chunk(std::string key, std::vector<std::string> tokens, std::ifstream
                 n_wires++;
             }
         }
+        //Remove the semicolon from the last token
         if (tokens.back()[tokens.back().size() - 1] == ';') {
             tokens[tokens.size() - 1].erase(remove(tokens[tokens.size() - 1].begin(), tokens[tokens.size() - 1].end(), ';'));
 
@@ -67,9 +72,12 @@ wire** get_chunk(std::string key, std::vector<std::string> tokens, std::ifstream
                 wires[n_wires - 1]->set_name(tokens[tokens.size() - 1]);
             }
 
+            //Since we found a semicolon the chunk has ended.
+            //break and return the pointer
             break;
         }
         else {
+            //Still more to read. Loop.
             std::getline(file, line);
             tokens.clear();
         }
@@ -78,29 +86,12 @@ wire** get_chunk(std::string key, std::vector<std::string> tokens, std::ifstream
     return wires;
 }
 
-std::vector<std::string> extract_substr_from_parentheses(const std::string& str) {
-    std::vector<std::string> substrings;
-    std::stack<int> parenthesesStack;
-
-    for (long unsigned int i = 0; i < str.length(); i++) {
-        if (str[i] == '(') {
-            parenthesesStack.push(i);
-        }
-        else if (str[i] == ')') {
-            if (!parenthesesStack.empty()) {
-                int start = parenthesesStack.top() + 1;
-                int end = i - start;
-                substrings.push_back(str.substr(start, end));
-                parenthesesStack.pop();
-            }
-        }
-    }
-
-    substrings.pop_back();
-    return substrings;
-}
-
-std::vector<wire*> wire_names_to_ptrs(std::vector<std::string> wire_names, wire** wires, wire** inputs, wire** outputs) {
+/*
+ * Knowing the wire names return a vector of wire pointers of these wires.
+ * For example, knowing the wire names X and Y would return a vector of size 2
+ * with pointers to the object X and object Y.
+ */
+std::vector<wire*> wire_names_to_ptrs(const std::vector<std::string> wire_names, wire** wires, wire** inputs, wire** outputs) {
 
     short unsigned i, j;
     std::vector<wire*> wire_ptrs;
@@ -128,19 +119,23 @@ std::vector<wire*> wire_names_to_ptrs(std::vector<std::string> wire_names, wire*
     return wire_ptrs;
 }
 
-static void print_info(wire** wires, wire** inputs, wire** outputs, gate** gates) {
-    std::cout << "\nWIRE INFO" << std::endl;
+/*
+ * Immediately called after loading the file.
+ * Visualizes the circuit
+ */
+static void print_info (wire** wires, wire** inputs, wire** outputs, gate** gates) {
+    std::cout << "WIRE INFO" << std::endl;
     for (short unsigned i = 0; i < n_wires; i++) {
         if (wires[i]->get_from()) {
-            std::cout << "Wire " << wires[i]->get_name() << ": from " << wires[i]->get_from()->get_name() << " to ";
+            std::cout << std::setw(6) << "Wire " << std::setw(5) << wires[i]->get_name() << ": from "<< std::setw(6) << wires[i]->get_from()->get_name() << " to ";
         }
         else {
-            std::cout << "Wire " << wires[i]->get_name() << ": from -" << " to ";
+            std::cout << std::setw(6) << "Wire " << std::setw(4) << wires[i]->get_name() << ": from -" << " to ";
         }
 
         std::vector<gate*>to = wires[i]->get_to();
         for (short unsigned j = 0; j < to.size(); j++) {
-            std::cout << to[j]->get_name() << " ";
+            std::cout << std::setw(6) << to[j]->get_name() << " ";
         }
         std::cout << std::endl;
     }
@@ -148,10 +143,10 @@ static void print_info(wire** wires, wire** inputs, wire** outputs, gate** gates
     std::cout << "\nINPUT INFO" << std::endl;
     for (short unsigned i = 0; i < n_inputs; i++) {
         if (inputs[i]->get_from()) {
-            std::cout << "Input " << inputs[i]->get_name() << ": from " << inputs[i]->get_from()->get_name() << " to ";
+            std::cout << "Input " << std::setw(6) << inputs[i]->get_name() << ": from " << inputs[i]->get_from()->get_name() << " to ";
         }
         else {
-            std::cout << "Input " << inputs[i]->get_name() << ": from -" << " to ";
+            std::cout << "Input " << std::setw(6) << inputs[i]->get_name() << ": from -" << " to ";
         }
         std::vector<gate*>to = inputs[i]->get_to();
         if (to.size() == 0) {
@@ -159,7 +154,7 @@ static void print_info(wire** wires, wire** inputs, wire** outputs, gate** gates
         }
         else {
             for (short unsigned j = 0; j < to.size(); j++) {
-                std::cout << to[j]->get_name() << " ";
+                std::cout << std::setw(6) << to[j]->get_name() << " ";
             }
         }
         std::cout << std::endl;
@@ -168,28 +163,28 @@ static void print_info(wire** wires, wire** inputs, wire** outputs, gate** gates
     std::cout << "\nOUTPUT INFO" << std::endl;
     for (short unsigned i = 0; i < n_outputs; i++) {
         if (outputs[i]->get_from()) {
-            std::cout << "Output " << outputs[i]->get_name() << ": from " << outputs[i]->get_from()->get_name() << " to ";
+            std::cout << "Output " << std::setw(6) << outputs[i]->get_name() << ": from " << std::setw(6) << outputs[i]->get_from()->get_name() << " to ";
         }
         else {
-            std::cout << "Output " << outputs[i]->get_name() << ": from -" << " to ";
+            std::cout << "Output " << std::setw(6) << outputs[i]->get_name() << ": from -" << " to ";
         }
         std::vector<gate*>to = outputs[i]->get_to();
         for (short unsigned j = 0; j < to.size(); j++) {
-            std::cout << to[j]->get_name() << " ";
+            std::cout << std::setw(6) << to[j]->get_name() << " ";
         }
         std::cout << std::endl;
     }
 
     std::cout << "\nGATE INFO" << std::endl;
     for (short unsigned i = 0; i < n_gates; i++) {
-        std::cout << "Gate: " << gates[i]->get_name() << " Inputs: ";
+        std::cout << "Gate: " << std::setw(6) << gates[i]->get_name() << " Inputs: ";
         std::vector<wire*> inputs = gates[i]->get_inputs();
         if (inputs.size() == 0) {
             std::cout << "-";
         }
         else {
             for (short unsigned j = 0; j < inputs.size(); j++) {
-                std::cout << inputs[j]->get_name() << " ";
+                std::cout << std::setw(5) << inputs[j]->get_name() << " ";
             }
         }
         std::vector<wire*> out = gates[i]->get_output();
@@ -197,92 +192,46 @@ static void print_info(wire** wires, wire** inputs, wire** outputs, gate** gates
 
         if (gates[i]->get_type() == "DFF_X1") {
             if (out[0]) {
-                std::cout << "Q : " << out[0]->get_name() << "|";
+                std::cout << "Q : " << std::setw(6) << out[0]->get_name() << "|";
             }
             else {
-                std::cout << "Q : - |";
+                std::cout << "Q :      -|";
             }
             if (out[1]) {
-                std::cout << " QN: " << out[1]->get_name();
+                std::cout << " QN: " << std::setw(6) << out[1]->get_name();
             }
             else {
-                std::cout << " QN: - ";
+                std::cout << " QN:     -";
             }
 
         }
         else {
             std::cout << out[0]->get_name();
         }
-
         std::cout << std::endl;
     }
-
 }
 
-void clean(wire** inputs,
-    wire** outputs,
-    wire** wires,
-    gate** gates,
-    unsigned short* a,
-    unsigned short* b) {
-
-    short unsigned i;
-    for (i = 0; i < n_inputs; i++) {
-        delete inputs[i];
-    }
-    delete[] inputs;
-
-    for (i = 0; i < n_outputs; i++) {
-        delete outputs[i];
-    }
-    delete[] outputs;
-
-    for (i = 0; i < n_wires; i++) {
-        delete wires[i];
-    }
-    delete[] wires;
-
-    for (i = 0; i < n_gates; i++) {
-        delete gates[i];
-    }
-    delete[] gates;
-
-    delete[] a;
-    delete[] b;
-}
-
-
-template<typename T>
-bool contains(const std::vector<T> vec, const T elem) {
-    return std::find(vec.begin(), vec.end(), elem) != vec.end();
-}
-
-template<typename T>
-bool contains(const T* arr, size_t size, const T& element) {
-    for (size_t i = 0; i < size; ++i) {
-        if (arr[i] == element) {
-            return true;
-        }
-    }
-    return false;
-}
-
+//Set the state of every wire to 0(L)
 void reset_state(wire** inputs, wire** wires, wire** outputs) {
     for (short unsigned i = 0; i < n_wires; i++) {
-        wires[i]->set_state(0);
-        wires[i]->was_set(false);
+        wires[i]->set_state(L);
     }
     for (short unsigned i = 0; i < n_outputs; i++) {
-        outputs[i]->set_state(0);
-        outputs[i]->was_set(false);
+        outputs[i]->set_state(L);
     }
     for (short unsigned i = 0; i < n_inputs; i++) {
-        inputs[i]->set_state(0);
-        inputs[i]->was_set(false);
+        inputs[i]->set_state(L);
 
     }
 }
 
+/*
+ * Check vector of integers v and return true of every value of v is greater than or equal to n.
+ * For example with n=2 this would return true of every vector element is >=2.
+ * This is used to ensure we have looped through the circuit and set every primary output
+ * at least n times.
+ */
 const bool more_than_n_passes(const std::vector<short unsigned> v, const short unsigned n) {
     for (short unsigned k = 0; k < v.size(); k++) {
         if (v[k] < n) {
@@ -292,40 +241,22 @@ const bool more_than_n_passes(const std::vector<short unsigned> v, const short u
     return true;
 }
 
-const bool all_wires_set(wire** in, wire** w, wire** out) {
-
-    short unsigned i;
-    for (i = 0; i < n_wires; i++) {
-        if (w[i]->is_set() == false) {
-            return false;
-        }
-    }
-    for (i = 0; i < n_inputs; i++) {
-        if (in[i]->is_set() == false) {
-            return false;
-        }
-    }
-
-    for (i = 0; i < n_outputs; i++) {
-        if (out[i]->is_set() == false) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
+/*
+ * Function to simulate the circuit.
+ */
+unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
 
     long unsigned int n_combinations = pow(2, n_inputs);
     long unsigned int i, j, k;
     short unsigned int** input_combinations;
-    short unsigned* primary_outputs;
+
+    short unsigned** primary_outputs;
 
     input_combinations = new short unsigned* [n_combinations];
-    primary_outputs = new short unsigned[n_combinations];
+    primary_outputs = new short unsigned* [n_combinations];
     for (i = 0; i < n_combinations; i++) {
         input_combinations[i] = new short unsigned[n_inputs];
+        primary_outputs[i] = new short unsigned[n_outputs];
     }
 
     for (i = 0; i < n_combinations; i++) {
@@ -415,7 +346,7 @@ unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
                     if (k == 0) {
                         putchar('|');
                     }
-                    primary_outputs[i] = outputs[k]->get_state();
+                    primary_outputs[i][k] = outputs[k]->get_state();
                     std::cout << outputs[k]->get_state() << "    ";
                 }
                 break;
@@ -446,44 +377,20 @@ unsigned short* simulate(wire** inputs, wire** wires, wire** outputs) {
     return primary_outputs;
 }
 
-std::vector<gate*> find_SET_excluded_gates(gate** gates, wire** outputs, wire** wires) {
 
-    short unsigned i;
-    std::vector<gate*> excluded_gates;
 
-    for (i = 0; i < n_outputs; i++) {
-        std::vector<gate*> curr_out = outputs[i]->get_to();
-        if (curr_out.size() >= 1) {
-            excluded_gates.push_back(outputs[i]->get_from());
-        }
-    }
-
-    return excluded_gates;
-}
-
-bool SET_appearance(const int probability) {
-
-    std::random_device rd;
-    std::uniform_int_distribution<int> range(1, 100);
-
-    int r = range(rd);
-    //std::cout << r << " ";
-    if (r <= probability) {
-        return true;
-    }
-    return false;
-}
-unsigned short* simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, gate** gates) {
+unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, gate** gates) {
 
     size_t n_combinations = pow(2, n_inputs);
     size_t i, j, k;
-    int** input_combinations;
-    unsigned short* primary_outputs;
+    unsigned short** input_combinations;
+    unsigned short** primary_outputs;
 
-    input_combinations = new int* [n_combinations];
-    primary_outputs = new unsigned short[n_combinations];
+    input_combinations = new unsigned short* [n_combinations];
+    primary_outputs = new unsigned short* [n_combinations];
     for (i = 0; i < n_combinations; i++) {
-        input_combinations[i] = new int[n_inputs];
+        input_combinations[i] = new short unsigned[n_inputs];
+        primary_outputs[i] = new short unsigned[n_outputs];
     }
 
     for (i = 0; i < (size_t)n_combinations; ++i) {
@@ -593,7 +500,7 @@ unsigned short* simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, 
                     if (k == 0) {
                         putchar('|');
                     }
-                    primary_outputs[i] = outputs[k]->get_state();
+                    primary_outputs[i][k] = outputs[k]->get_state();
                     std::cout << outputs[k]->get_state() << "    ";
                 }
                 break;
@@ -624,8 +531,45 @@ unsigned short* simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, 
     return primary_outputs;
 }
 
+void calculate_SER(short unsigned** a, short unsigned** b, size_t height, size_t width, wire** outputs) {
+
+    unsigned int bit_flips = 0;
+    std::stack<double> ser_stack;
+    for (size_t i = 0; i < width; i++) {
+        for (size_t j = 0; j < height; j++) {
+            if (a[j][i] != b[j][i]) {
+                bit_flips++;
+            }
+
+            if (j == height - 1) {
+                ser_stack.push(((double)bit_flips / height) * 100);
+                std::cout << outputs[i]->get_name() <<" SER: " << ser_stack.top() << '%' << std::endl;
+                bit_flips = 0;
+            }
+        }
+    }
+
+    double sum = 0;
+    int stack_size = ser_stack.size();
+    while (!ser_stack.empty()) {
+        sum += ser_stack.top();
+        ser_stack.pop();
+    }
+    sum = sum / stack_size;
+    std::cout << "Overall SER: " << sum << '%' << std::endl;
+}
+
+
 int main() {
-    std::ifstream file("./input_files/s27_mapped.txt");
+    std::string path;
+    std::cout << "Available files: 27, 298, 344, 400, 510\n";
+    std::cout << "Enter corresponding file number: ";
+    std::cin >> path;
+    std::ifstream file("./input_files/s" + path + "_mapped.txt");
+    
+    clear_screen();
+    std::cout << "Reading file...";
+    clear_screen();
 
     std::string line;
     std::vector<std::string> tokens;
@@ -727,16 +671,13 @@ int main() {
 
 
                 for (short unsigned i = 0; i < temp_inputs.size(); i++) {
-                    //std::cout << "Assigning " << g->get_name() << " to " << temp_inputs[i]->get_name() << std::endl;
                     temp_inputs[i]->set_to(g);
                 }
                 for (short unsigned i = 0; i < temp_outputs.size(); i++) {
-                    //std::cout << "Assigning " << g->get_name() << " from " << temp_outputs[i]->get_name() << std::endl;
                     if (temp_outputs[i]) {
                         temp_outputs[i]->set_from(g);
                     }
                 }
-                putchar('\n');
             }
             tokens.clear();
         }
@@ -752,17 +693,12 @@ int main() {
 
     putchar('\n'); putchar('\n');
     std::cout << "Truth Table: " << std::endl;
-    unsigned short* outputs_without_SETs = simulate(inputs, wires, outputs);
-    unsigned short* outputs_with_SETs = simulate_with_SETs(inputs, wires, outputs, gates);
+    unsigned short** outputs_without_SETs = simulate(inputs, wires, outputs);
+    putchar('\n'); putchar('\n');
+    std::cout << "Truth Table after SET simulation: " << std::endl;
+    unsigned short** outputs_with_SETs = simulate_with_SETs(inputs, wires, outputs, gates);
 
-    short unsigned soft_errors = 0;
-    for (short unsigned i = 0; i < (1 << n_inputs); i++) {
-        if (outputs_with_SETs[i] != outputs_without_SETs[i]) {
-            soft_errors++;
-        }
-    }
-
-    std::cout << ((double)soft_errors / pow(2, n_inputs)) * 100 << "%\n";
+    calculate_SER(outputs_without_SETs, outputs_with_SETs, pow(2, n_inputs), n_outputs, outputs);
 
     clean(inputs, outputs, wires, gates, outputs_without_SETs, outputs_with_SETs);
     return EXIT_SUCCESS;
