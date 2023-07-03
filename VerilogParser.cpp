@@ -16,7 +16,7 @@ wire** get_chunk(const std::string key, std::vector<std::string> tokens, std::if
     //which depending on the key will either be the inputs,
     //outputs or wires.
     wire** wires;
-    wires = new wire* [MAX_WIRES];
+    wires = new wire * [MAX_WIRES];
     initialize_pointers(wires, MAX_WIRES); //Set everything to NULL
 
     while (true) {
@@ -123,11 +123,11 @@ std::vector<wire*> wire_names_to_ptrs(const std::vector<std::string> wire_names,
  * Immediately called after loading the file.
  * Visualizes the circuit
  */
-static void print_info (wire** wires, wire** inputs, wire** outputs, gate** gates) {
+static void print_info(wire** wires, wire** inputs, wire** outputs, gate** gates) {
     std::cout << "WIRE INFO" << std::endl;
     for (short unsigned i = 0; i < n_wires; i++) {
         if (wires[i]->get_from()) {
-            std::cout << std::setw(6) << "Wire " << std::setw(5) << wires[i]->get_name() << ": from "<< std::setw(6) << wires[i]->get_from()->get_name() << " to ";
+            std::cout << std::setw(6) << "Wire " << std::setw(5) << wires[i]->get_name() << ": from " << std::setw(6) << wires[i]->get_from()->get_name() << " to ";
         }
         else {
             std::cout << std::setw(6) << "Wire " << std::setw(4) << wires[i]->get_name() << ": from -" << " to ";
@@ -252,6 +252,8 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
     //Loop variables
     long unsigned int i, j, k;
 
+    short unsigned limit = 0;
+
     //Matrix that will store all possible inputs from 000 to 111
     short unsigned int** input_combinations;
 
@@ -275,8 +277,10 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
 
     //CIRCUIT SIMULATION STARTS HERE
     for (i = 0; i < n_combinations; i++) {
+        limit = 0;
         //If this is the start of the simulation print the 
         //names of the input gates
+#ifdef VERBOSE
         if (i == 0) {
             for (j = 0; j < n_inputs; j++) {
                 std::cout << inputs[j]->get_name() << " ";
@@ -288,6 +292,7 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
                 std::cout << outputs[j]->get_name() << " ";
             }
         }putchar('\n');
+#endif
 
         //After every loop reset every wire to L
         reset_state(inputs, wires, outputs);
@@ -301,7 +306,7 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
             if (k == n_inputs)
                 break;
         }
-        
+
         /*
         * The circuit is broken down as levels
         * For example the wires of the first level are the inputs
@@ -315,9 +320,11 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
         //Also print the current input vector
         for (j = 0; j < n_inputs; j++) {
             curr_wire_level.push_back(inputs[j]);
+#ifdef VERBOSE
             std::cout << inputs[j]->get_state() << "  ";
+#endif
         }
-        
+
         /*
         * How many times has each PO been set?
         * passes is used as a way to determine whether we have reached
@@ -383,13 +390,20 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
              * true then we have seat every primary output at least N_PASSES times.
              * N_PASSES is defined in config.hpp
              */
-            if (visited_primary_output.size() == n_outputs && more_than_n_passes(passes, N_PASSES)) {
+            if (visited_primary_output.size() == n_outputs) {
+                limit++;
+            }
+            if ((visited_primary_output.size() == n_outputs && more_than_n_passes(passes, N_PASSES)) || limit >= LIMIT) {
                 for (k = 0; k < n_outputs; k++) {
+#ifdef VERBOSE
                     if (k == 0) {
                         putchar('|');
                     }
+#endif
                     primary_outputs[i][k] = outputs[k]->get_state();
+#ifdef VERBOSE
                     std::cout << outputs[k]->get_state() << "    ";
+#endif 
                 }
                 break;
             }
@@ -420,7 +434,9 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
     }
     delete[] input_combinations;
 
+#ifdef VERBOSE
     putchar('\n');
+#endif
     return primary_outputs;
 }
 
@@ -430,6 +446,7 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
 
     size_t n_combinations = pow(2, n_inputs);
     size_t i, j, k;
+    short unsigned limit = 0;
     unsigned short** input_combinations;
     unsigned short** primary_outputs;
 
@@ -449,7 +466,8 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
     std::vector<gate*> excluded_gates = find_SET_excluded_gates(gates, outputs, wires);
 
     for (i = 0; i < n_combinations; i++) {
-
+        limit = 0;
+#ifdef VERBOSE
         if (i == 0) {
             for (j = 0; j < (size_t)n_inputs; j++) {
                 std::cout << inputs[j]->get_name() << " ";
@@ -461,6 +479,7 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
                 std::cout << outputs[j]->get_name() << " ";
             }
         }putchar('\n');
+#endif
 
         reset_state(inputs, wires, outputs);
         k = 0;
@@ -477,7 +496,9 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
         //Initialize wires as the inputs;
         for (j = 0; j < (size_t)n_inputs; j++) {
             curr_wire_level.push_back(inputs[j]);
+#ifdef VERBOSE
             std::cout << inputs[j]->get_state() << "  ";
+#endif
         }
 
         std::vector<wire*>temp_outputs;
@@ -551,13 +572,20 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
                     }
                 }
             }
-            if (visited_primary_output.size() == n_outputs && more_than_n_passes(passes, N_PASSES)) {
+            if (visited_primary_output.size() == n_outputs) {
+                limit++;
+            }
+            if (visited_primary_output.size() == n_outputs && more_than_n_passes(passes, N_PASSES) || limit >= LIMIT) {
                 for (k = 0; k < n_outputs; k++) {
+#ifdef VERBOSE
                     if (k == 0) {
                         putchar('|');
                     }
+#endif
                     primary_outputs[i][k] = outputs[k]->get_state();
+#ifdef VERBOSE
                     std::cout << outputs[k]->get_state() << "    ";
+#endif
                 }
                 break;
             }
@@ -583,7 +611,9 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
     }
     delete[] input_combinations;
 
+#ifdef VERBOSE
     putchar('\n');
+#endif
     return primary_outputs;
 }
 
@@ -599,7 +629,7 @@ void calculate_SER(short unsigned** a, short unsigned** b, size_t height, size_t
 
             if (j == height - 1) {
                 ser_stack.push(((double)bit_flips / height) * 100);
-                std::cout << outputs[i]->get_name() <<" SER: " << ser_stack.top() << '%' << std::endl;
+                std::cout << outputs[i]->get_name() << " SER: " << ser_stack.top() << '%' << std::endl;
                 bit_flips = 0;
             }
         }
@@ -622,7 +652,7 @@ int main() {
     std::cout << "Enter corresponding file number: ";
     std::cin >> path;
     std::ifstream file("./input_files/s" + path + "_mapped.txt");
-    
+
     clear_screen();
     std::cout << "Reading file..." << std::endl;
     clear_screen();
@@ -658,7 +688,7 @@ int main() {
             while (ss >> token) {
                 tokens.push_back(token);
             }
-            
+
             if (tokens[0] == "input") { // Read inputs
                 input_found = true;
                 inputs = get_chunk(std::string("input"), tokens, file);
@@ -745,12 +775,18 @@ int main() {
         return EXIT_FAILURE;
     }
 
+#ifdef VERBOSE
     print_info(wires, inputs, outputs, gates);
+#endif
 
+#ifdef VERBOSE
     std::cout << "Truth Table: " << std::endl;
+#endif
     unsigned short** outputs_without_SETs = simulate(inputs, wires, outputs);
+#ifdef VERBOSE
     putchar('\n'); putchar('\n');
     std::cout << "Truth Table after SET simulation: " << std::endl;
+#endif
     unsigned short** outputs_with_SETs = simulate_with_SETs(inputs, wires, outputs, gates);
 
     calculate_SER(outputs_without_SETs, outputs_with_SETs, pow(2, n_inputs), n_outputs, outputs);
