@@ -37,7 +37,7 @@ std::string gate::get_name() const {
 }
 
 /*
- * All gate implementations comply with the documentation of 
+ * All gate implementations comply with the documentation of
  * https://www.cs.upc.edu/~jpetit/CellRouting/nangate/Front_End/Doc/Databook/CornerList.html
 */
 void gate::set_gate_output() {
@@ -71,6 +71,28 @@ void gate::set_gate_output() {
 		return;
 	}
 
+	
+
+	else if (this->type == "OR2_X1") {
+		if (first_input == L && second_input == L) {
+			output->set_state(L);
+		}
+		else {
+			output->set_state(H);
+		}
+		return;
+	}
+
+	else if (this->type == "NAND2_X1") {
+		if (first_input == H && second_input == H) {
+			output->set_state(L);
+		}
+		else {
+			output->set_state(H);
+		}
+		return;
+	}
+
 	else if (this->type == "NAND3_X1") {
 		if (first_input == H && second_input == H && third_input == H) {
 			output->set_state(L);
@@ -80,19 +102,8 @@ void gate::set_gate_output() {
 		}
 		return;
 	}
-
-	else if (this->type == "OR2_X1") {
-		if (first_input == L && second_input == L) {
-			output->set_state(L);
-		}
-		else{
-			output->set_state(H);
-		}
-		return;
-	}
-
-	else if (this->type == "NAND2_X1") {
-		if (first_input == H && second_input == H) {
+	else if (this->type == "NAND4_X1") {
+		if (first_input == H && second_input == H && third_input == H && fourth_input == H) {
 			output->set_state(L);
 		}
 		else {
@@ -138,24 +149,44 @@ void gate::set_gate_output() {
 		}
 		return;
 	}
+	else if (this->type == "AND3_X1") {
+		if (first_input == H && second_input == H && third_input == H) {
+			output->set_state(H);
+		}
+		else {
+			output->set_state(L);
+		}
+		return;
+	}
+	else if (this->type == "AND4_X1") {
+		if (first_input == H && second_input == H && third_input == H && fourth_input == H) {
+			output->set_state(H);
+		}
+		else {
+			output->set_state(L);
+		}
+		return;
+		}
+
+	std::cout << "Gate not found: "<< this->get_type() << std::endl;
 }
 
-void gate::set_inputs(std::vector<wire *>inputs) {
+void gate::set_inputs(std::vector<wire*>inputs) {
 	this->inputs = inputs;
 }
 void gate::set_output(wire* output) {
 	this->output = output;
 }
 
-std::string gate::get_type() const{
+std::string gate::get_type() const {
 	return this->type;
 }
 
-std::vector<wire*> gate::get_inputs() const{
+std::vector<wire*> gate::get_inputs() const {
 	return this->inputs;
 }
 
-std::vector<wire*> gate::get_output() const{
+std::vector<wire*> gate::get_output() const {
 	std::vector<wire*> t;
 	if (this->type != "DFF_X1") {
 		t.push_back(this->output);
@@ -193,11 +224,11 @@ gate* wire::get_from() const {
 	return this->from;
 }
 
-std::vector<gate *> wire::get_to() const {
+std::vector<gate*> wire::get_to() const {
 	return this->to;
 }
 
-void wire::set_name(std::string name){
+void wire::set_name(std::string name) {
 	this->name = name;
 }
 
