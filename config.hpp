@@ -31,7 +31,9 @@
   * their steady state in no more than 3 passes
   *
   * Execution times are SIGNIFICANTLY smaller if N_PASSES
-  * is reduced to a smaller number like 10
+  * is reduced to a smaller number like 10. Small numbers
+  * however might not be suitable for larger and more complex
+  * circuits.
   */
 #define N_PASSES 50
 

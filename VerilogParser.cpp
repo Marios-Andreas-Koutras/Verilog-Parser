@@ -574,7 +574,7 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
             if (visited_primary_output.size() == n_outputs) {
                 limit++;
             }
-            if (visited_primary_output.size() == n_outputs && more_than_n_passes(passes, N_PASSES) || limit >= LIMIT) {
+            if ((visited_primary_output.size() == n_outputs && more_than_n_passes(passes, N_PASSES)) || (limit >= LIMIT)) {
                 for (k = 0; k < n_outputs; k++) {
 #ifdef VERBOSE
                     if (k == 0) {
