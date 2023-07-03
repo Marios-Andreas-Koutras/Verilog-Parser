@@ -5,6 +5,7 @@
  * See GateTypes.hpp for documentation
 */
 
+//Gate constructor
 gate::gate(std::string type, std::string name, std::vector<wire*> inputs, wire* output) {
 	this->type = type;
 	this->name = name;
@@ -12,16 +13,21 @@ gate::gate(std::string type, std::string name, std::vector<wire*> inputs, wire* 
 	this->inputs = inputs;
 	this->output = output;
 
+	// This is the constructor for a regular gate
+	// Such gate has no Q or QN
 	this->Q = NULL;
 	this->QN = NULL;
 }
+
+//DFF_X1 constructor
 gate::gate(std::string type, std::string name, std::vector<wire*> inputs, wire* Q, wire* QN) {
 	this->type = type;
 	this->name = name;
 
 	this->inputs = inputs;
-	this->output = NULL;
+	this->output = NULL; //Output is NULL in D Flip Flops
 
+	// Set Q and QN are valid for DFF_X1
 	this->Q = Q;
 	this->QN = QN;
 }
@@ -30,8 +36,16 @@ std::string gate::get_name() const {
 	return this->name;
 }
 
+/*
+ * All gate implementations comply with the documentation of 
+ * https://www.cs.upc.edu/~jpetit/CellRouting/nangate/Front_End/Doc/Databook/CornerList.html
+*/
 void gate::set_gate_output() {
 
+	/*
+	 * DFF_X1 operates with a positive clock according to:
+	 * https://www.multisim.com/help/components/d-flip-flops/
+	 */
 	if (this->type == "DFF_X1") {
 		if (CK == L) {//Clock High to Low - Outputs remain the same
 			return;
