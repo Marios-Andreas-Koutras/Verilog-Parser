@@ -31,6 +31,7 @@ public:
 	std::string get_name() const;
 
 	//Set the gate's output depending on the inputs vector
+	//More info on GateTypes.cpp
 	void set_gate_output();
 
 	//Store the gate inputs as a vector of wires
