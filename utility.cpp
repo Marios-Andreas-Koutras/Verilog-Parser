@@ -105,4 +105,3 @@ void clean(wire** inputs,
     delete[] a;
     delete[] b;
 }
-
