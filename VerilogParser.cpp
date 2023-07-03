@@ -648,7 +648,7 @@ void calculate_SER(short unsigned** a, short unsigned** b, size_t height, size_t
 
 int main() {
     std::string path;
-    std::cout << "Available files: 27, 298, 344, 400, 510\n";
+    std::cout << "Available files: 27, 298, 344, 400, 510, 1423\n";
     std::cout << "Enter corresponding file number: ";
     std::cin >> path;
     std::ifstream file("./input_files/s" + path + "_mapped.txt");
@@ -780,7 +780,7 @@ int main() {
 #endif
 
 #ifdef VERBOSE
-    std::cout << "Truth Table: " << std::endl;
+    std::cout << "\nTruth Table: " << std::endl;
 #endif
     unsigned short** outputs_without_SETs = simulate(inputs, wires, outputs);
 #ifdef VERBOSE
