@@ -3,15 +3,15 @@
 extern size_t n_outputs, n_gates, n_wires, n_inputs;
 
 void clear_screen() {
-    #ifdef _WIN32
-        system("cls");
-    #elif _WIN64
-        system("cls");
-    #elif __APPLE__ || __MACH__
-        system("clear");
-    #elif __linux__
-        system("clear");
-    #endif
+#ifdef _WIN32
+    system("cls");
+#elif _WIN64
+    system("cls");
+#elif __APPLE__ || __MACH__
+    system("clear");
+#elif __linux__
+    system("clear");
+#endif
 }
 
 bool SET_appearance(const int probability) {
