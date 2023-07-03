@@ -246,12 +246,19 @@ const bool more_than_n_passes(const std::vector<short unsigned> v, const short u
  */
 unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
 
+    //Number of possible inputs
     long unsigned int n_combinations = pow(2, n_inputs);
+
+    //Loop variables
     long unsigned int i, j, k;
+
+    //Matrix that will store all possible inputs from 000 to 111
     short unsigned int** input_combinations;
 
+    //Matrix that will store the POs for every simulation
     short unsigned** primary_outputs;
 
+    //Allocate memory from heap
     input_combinations = new short unsigned* [n_combinations];
     primary_outputs = new short unsigned* [n_combinations];
     for (i = 0; i < n_combinations; i++) {
@@ -259,13 +266,17 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
         primary_outputs[i] = new short unsigned[n_outputs];
     }
 
+    //Initialize input vectors
     for (i = 0; i < n_combinations; i++) {
         for (j = 0; j < n_inputs; j++) {
             input_combinations[i][j] = (i >> j) & 1;
         }
     }
 
+    //CIRCUIT SIMULATION STARTS HERE
     for (i = 0; i < n_combinations; i++) {
+        //If this is the start of the simulation print the 
+        //names of the input gates
         if (i == 0) {
             for (j = 0; j < n_inputs; j++) {
                 std::cout << inputs[j]->get_name() << " ";
@@ -278,29 +289,47 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
             }
         }putchar('\n');
 
+        //After every loop reset every wire to L
         reset_state(inputs, wires, outputs);
         k = 0;
+        //Set the state of the inputs according
+        //to the current vector if inputs
+        //Each line of input_combinations is an input vector
         for (j = n_inputs - 1; j >= 0; j--) {
             inputs[k]->set_state(input_combinations[i][j]);
             k++;
             if (k == n_inputs)
                 break;
         }
-
+        
+        /*
+        * The circuit is broken down as levels
+        * For example the wires of the first level are the inputs
+        * The first level of gates are the gates where the inputs are connected
+        * The second level of wires are the outputs of the first level of gates
+        */
         std::vector<wire*> curr_wire_level;
         std::vector<gate*> curr_gate_level;
 
-        //Initialize wires as the inputs;
+        //Initialize wire levels at every iteration
+        //Also print the current input vector
         for (j = 0; j < n_inputs; j++) {
             curr_wire_level.push_back(inputs[j]);
             std::cout << inputs[j]->get_state() << "  ";
         }
-
-        std::vector<wire*>temp_outputs;
-
+        
+        /*
+        * How many times has each PO been set?
+        * passes is used as a way to determine whether we have reached
+        * the steady state or not
+        */
         std::vector<short unsigned> passes(n_outputs, 0);
+
+        //Vector of all visited POs
         std::vector<wire*> visited_primary_output;
 
+        //Loops through the circuit and sets
+        //every gate in its path
         while (1) {
             for (j = 0; j < curr_wire_level.size(); j++) {
                 //Get the gates that the current inputs point to
@@ -311,12 +340,19 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
 
                 //Get all unique gates of the current level
                 for (k = 0; k < tmp.size(); k++) {
+                    //If the current level of gates doesn't contain
+                    //the current gate then add it
+                    //Keep only unique gates
                     if (contains(curr_gate_level, tmp[k]) == false) {
                         curr_gate_level.push_back(tmp[k]);
                     }
                 }
             }
 
+            /*
+            * Using the curr_wire_level we have found the next level
+            * of gates. Now we can initialize them all.
+            */
             for (j = 0; j < curr_gate_level.size(); j++) {
                 curr_gate_level[j]->set_gate_output();
             }
@@ -325,11 +361,11 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
                 if (!curr_wire_level[j]) {
                     continue;
                 }
+                //If the current level of wires contains a PO
                 if (contains(outputs, n_outputs, curr_wire_level[j])) {
-                    temp_outputs.push_back(curr_wire_level[j]);
 
                     //Every time a primary output is set store it in the visited_primary_output vector
-                    //and increase its number of passes
+                    //and increase its number of passes. Number of passes is the times the wire has been set
                     if (contains(visited_primary_output, curr_wire_level[j]) == false) {
                         visited_primary_output.push_back(curr_wire_level[j]);
                     }
@@ -341,6 +377,12 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
                     }
                 }
             }
+            /*
+             * This if is used to break the loop. If the visited_primary_output has a size equal to
+             * the number of outputs then we have set every primary output. If more_than_n_passes() returns
+             * true then we have seat every primary output at least N_PASSES times.
+             * N_PASSES is defined in config.hpp
+             */
             if (visited_primary_output.size() == n_outputs && more_than_n_passes(passes, N_PASSES)) {
                 for (k = 0; k < n_outputs; k++) {
                     if (k == 0) {
@@ -352,7 +394,11 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
                 break;
             }
 
-
+            /*
+             * If the loop continues then find the next level of wires
+             * and clear the current level of gates. Then continue until
+             * the above if is satisfied.
+             */
             curr_wire_level.clear();
             for (j = 0; j < curr_gate_level.size(); j++) {
                 std::vector<wire*> tmp = curr_gate_level[j]->get_output();
@@ -368,6 +414,7 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
         }
     }
 
+    //Clean up
     for (i = 0; i < n_combinations; i++) {
         delete[] input_combinations[i];
     }
@@ -454,13 +501,22 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
                 }
             }
 
+            //Set all gates. Also introduce SETs.
             for (j = 0; j < curr_gate_level.size(); j++) {
 
                 curr_gate_level[j]->set_gate_output();
+
+                //If the circuit has not reached its steady state then do
+                //not produce SETs.
                 if (!more_than_n_passes(passes, N_PASSES - 2)) {
                     break;
                 }
-                if (!contains(excluded_gates, curr_gate_level[j]) && SET_appearance(SET_PROBABILITY) == true) {
+                /*
+                 * Else if the current gate is vulnerable to sets and the probability function has returned true
+                 * then produce a SET. There is a SET_PROBABILITY% chance of a set occuring.
+                 * SET_PROBABILITY is defined in config.hpp. Higher SET_PROBABILITY means higher SER.
+                 */
+                if (!contains(excluded_gates, curr_gate_level[j]) && SET_appearance(SET_PROBABILITY)) {
                     std::vector<wire*> tmp = curr_gate_level[j]->get_output();
                     if (tmp.size() == 2) {
                         if (tmp[0])
@@ -568,7 +624,7 @@ int main() {
     std::ifstream file("./input_files/s" + path + "_mapped.txt");
     
     clear_screen();
-    std::cout << "Reading file...";
+    std::cout << "Reading file..." << std::endl;
     clear_screen();
 
     std::string line;
@@ -691,7 +747,6 @@ int main() {
 
     print_info(wires, inputs, outputs, gates);
 
-    putchar('\n'); putchar('\n');
     std::cout << "Truth Table: " << std::endl;
     unsigned short** outputs_without_SETs = simulate(inputs, wires, outputs);
     putchar('\n'); putchar('\n');
@@ -701,5 +756,6 @@ int main() {
     calculate_SER(outputs_without_SETs, outputs_with_SETs, pow(2, n_inputs), n_outputs, outputs);
 
     clean(inputs, outputs, wires, gates, outputs_without_SETs, outputs_with_SETs);
+
     return EXIT_SUCCESS;
 }
