@@ -6,7 +6,6 @@
 //Clear terminal
 void clear_screen();
 
-
 bool SET_appearance(const int probability);
 
 std::vector<gate*> find_SET_excluded_gates(gate** gates, wire** outputs, wire** wires);
