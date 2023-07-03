@@ -71,7 +71,6 @@ void gate::set_gate_output() {
 		return;
 	}
 
-	
 
 	else if (this->type == "OR2_X1") {
 		if (first_input == L && second_input == L) {

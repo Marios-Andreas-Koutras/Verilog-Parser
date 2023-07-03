@@ -252,6 +252,7 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
     //Loop variables
     long unsigned int i, j, k;
 
+    //Limit counter
     short unsigned limit = 0;
 
     //Matrix that will store all possible inputs from 000 to 111
@@ -283,13 +284,13 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
 #ifdef VERBOSE
         if (i == 0) {
             for (j = 0; j < n_inputs; j++) {
-                std::cout << inputs[j]->get_name() << " ";
+                std::cout << std::setw(6) << inputs[j]->get_name();
             }
             for (j = 0; j < (size_t)n_outputs; j++) {
                 if (j == 0) {
                     putchar('|');
                 }
-                std::cout << outputs[j]->get_name() << " ";
+                std::cout << std::setw(6) << outputs[j]->get_name();
             }
         }putchar('\n');
 #endif
@@ -321,7 +322,7 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
         for (j = 0; j < n_inputs; j++) {
             curr_wire_level.push_back(inputs[j]);
 #ifdef VERBOSE
-            std::cout << inputs[j]->get_state() << "  ";
+            std::cout << std::setw(6) << inputs[j]->get_state();
 #endif
         }
 
@@ -402,7 +403,7 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
 #endif
                     primary_outputs[i][k] = outputs[k]->get_state();
 #ifdef VERBOSE
-                    std::cout << outputs[k]->get_state() << "    ";
+                    std::cout << std::setw(6) << outputs[k]->get_state();
 #endif 
                 }
                 break;
@@ -440,8 +441,6 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
     return primary_outputs;
 }
 
-
-
 unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs, gate** gates) {
 
     size_t n_combinations = pow(2, n_inputs);
@@ -470,13 +469,13 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
 #ifdef VERBOSE
         if (i == 0) {
             for (j = 0; j < (size_t)n_inputs; j++) {
-                std::cout << inputs[j]->get_name() << " ";
+                std::cout << std::setw(6) << inputs[j]->get_name();
             }
             for (j = 0; j < (size_t)n_outputs; j++) {
                 if (j == 0) {
                     putchar('|');
                 }
-                std::cout << outputs[j]->get_name() << " ";
+                std::cout << std::setw(6) << outputs[j]->get_name();
             }
         }putchar('\n');
 #endif
@@ -497,7 +496,7 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
         for (j = 0; j < (size_t)n_inputs; j++) {
             curr_wire_level.push_back(inputs[j]);
 #ifdef VERBOSE
-            std::cout << inputs[j]->get_state() << "  ";
+            std::cout << std::setw(6) << inputs[j]->get_state();
 #endif
         }
 
@@ -529,7 +528,7 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
 
                 //If the circuit has not reached its steady state then do
                 //not produce SETs.
-                if (!more_than_n_passes(passes, N_PASSES - 2)) {
+                if (!more_than_n_passes(passes, N_PASSES - 2) && limit < LIMIT - 2) {
                     break;
                 }
                 /*
@@ -584,7 +583,7 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
 #endif
                     primary_outputs[i][k] = outputs[k]->get_state();
 #ifdef VERBOSE
-                    std::cout << outputs[k]->get_state() << "    ";
+                    std::cout << std::setw(6) << outputs[k]->get_state();
 #endif
                 }
                 break;

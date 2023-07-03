@@ -23,7 +23,7 @@
  * in SET_appearance(const int probability)
  * Increasing this means higher SER
  */
-#define SET_PROBABILITY 100
+#define SET_PROBABILITY 20
 
  /*
   * How many times to iterate over the circuit
@@ -33,7 +33,7 @@
   * Execution times are SIGNIFICANTLY smaller if N_PASSES
   * is reduced to a smaller number like 10
   */
-#define N_PASSES 10
+#define N_PASSES 50
 
 //Max number of simulation iteration
 #define LIMIT 100
@@ -51,7 +51,7 @@
 #define H 1
 #define L 0
 
-   //Complementary logic
+//Complementary logic
 #define NOT(x) (!(x))
 
 /*
@@ -62,8 +62,8 @@
 #define third_input (this->inputs[2]->get_state())
 #define fourth_input (this->inputs[3]->get_state())
 
- //Define second input as CK just to visualize it better
- //while dealing with DFFs
+//Define second input as CK just to visualize it better
+//while dealing with DFFs
 #define CK (this->inputs[1]->get_state())
 
 //Predefine classes since they have pointers to each other

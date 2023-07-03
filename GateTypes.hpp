@@ -53,7 +53,6 @@ public:
 
 };
 
-
 class wire {
 private:
 	//Wire name
