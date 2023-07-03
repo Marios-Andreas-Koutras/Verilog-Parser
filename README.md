@@ -23,7 +23,8 @@
 ### Makefile
 Προς διευκόλυνσή σας το Makefile παρέχει απλές εντολές για το compilation και το τρέξιμο των αρχείων
 - `make build` ή `make`: Compile
-   -Αλλιώς `gcc -Wall -g VarilogParser.cpp GateTypes.cpp utility.cpp -o v` και `./v`
+- -Αλλιώς `gcc -Wall -g VarilogParser.cpp GateTypes.cpp utility.cpp -o v` και `./v`
+  
 - `make run`: Execute
 - `make clean`: Καθαρισμός εκτελέσιμου και terminal
 
