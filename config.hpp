@@ -25,24 +25,33 @@
  */
 #define SET_PROBABILITY 100
 
-/*
- * How many times to iterate over the circuit
- * setting gate outputs. Smaller circuits usually reach
- * their steady state in no more than 3 passes
- * 
- * Execution times are SIGNIFICANTLY smaller if N_PASSES
- * is reduced to a smaller number like 10
- */
-#define N_PASSES 100
+ /*
+  * How many times to iterate over the circuit
+  * setting gate outputs. Smaller circuits usually reach
+  * their steady state in no more than 3 passes
+  *
+  * Execution times are SIGNIFICANTLY smaller if N_PASSES
+  * is reduced to a smaller number like 10
+  */
+#define N_PASSES 10
+
+//Max number of simulation iteration
+#define LIMIT 100
 
 /*
- * 1 defined as H
- * 0 defined as L
+ * If defined then the output will be printed in detail.
+ * Really not recommended for larger circuits
  */
+#define VERBOSE
+
+/*
+* 1 defined as H
+* 0 defined as L
+*/
 #define H 1
 #define L 0
 
-//Complementary logic
+   //Complementary logic
 #define NOT(x) (!(x))
 
 /*
@@ -53,8 +62,8 @@
 #define third_input (this->inputs[2]->get_state())
 #define fourth_input (this->inputs[3]->get_state())
 
-//Define second input as CK just to visualize it better
-//while dealing with DFFs
+ //Define second input as CK just to visualize it better
+ //while dealing with DFFs
 #define CK (this->inputs[1]->get_state())
 
 //Predefine classes since they have pointers to each other
