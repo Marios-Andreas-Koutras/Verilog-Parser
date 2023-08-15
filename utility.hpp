@@ -7,7 +7,7 @@
 void clear_screen();
 
 //Returns true probability% of times
-//Returns false probability% of times
+//Returns false (100 - probability)% of times
 bool SET_appearance(const int probability);
 
 //Gates that lead to a PO and another gate are SER excluded
