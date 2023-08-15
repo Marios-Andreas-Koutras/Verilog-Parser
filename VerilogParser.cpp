@@ -529,7 +529,7 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
                 //If the circuit has not reached its steady state then do
                 //not produce SETs.
                 if (!more_than_n_passes(passes, N_PASSES - 2) && limit < LIMIT - 2) {
-                    break;
+                    continue;
                 }
                 /*
                  * Else if the current gate is vulnerable to sets and the probability function has returned true
