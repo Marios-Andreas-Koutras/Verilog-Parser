@@ -58,7 +58,7 @@ private:
 	//Wire name
 	std::string name;
 
-	//1 or 0 - Low(L) or High(H): See config.hpp lines 22-23
+	//1 or 0 - Low(L) or High(H): See config.hpp lines 53-54
 	short unsigned int state;
 
 	//A wire can have only one source but several
