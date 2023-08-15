@@ -165,7 +165,7 @@ void gate::set_gate_output() {
 			output->set_state(L);
 		}
 		return;
-		}
+	}
 
 	std::cout << "Gate not found: "<< this->get_type() << std::endl;
 }
