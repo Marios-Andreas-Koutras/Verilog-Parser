@@ -38,7 +38,7 @@
 #define N_PASSES 50
 
 //Max number of simulation iteration
-#define LIMIT 100
+#define LIMIT 50
 
 /*
  * If defined then the output will be printed in detail.
