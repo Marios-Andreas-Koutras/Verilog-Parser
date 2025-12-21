@@ -279,9 +279,8 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
                 std::cout << std::setw(6) << inputs[j]->get_name();
             }
             for (j = 0; j < (size_t)n_outputs; j++) {
-                if (j == 0) {
-                    putchar('|');
-                }
+                if (j == 0) putchar('|');
+                
                 std::cout << std::setw(6) << outputs[j]->get_name();
             }
         }putchar('\n');
@@ -296,8 +295,7 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
         for (j = n_inputs - 1; j >= 0; j--) {
             inputs[k]->set_state(input_combinations[i][j]);
             k++;
-            if (k == n_inputs)
-                break;
+            if (k == n_inputs) break;
         }
 
         /*
@@ -333,9 +331,8 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
         while (1) {
             for (j = 0; j < curr_wire_level.size(); j++) {
                 //Get the gates that the current inputs point to
-                if (!curr_wire_level[j]) {
-                    continue;
-                }
+                if (!curr_wire_level[j]) continue;
+                
                 std::vector<gate*> tmp = curr_wire_level[j]->get_to();
 
                 //Get all unique gates of the current level
@@ -358,9 +355,8 @@ unsigned short** simulate(wire** inputs, wire** wires, wire** outputs) {
             }
 
             for (j = 0; j < curr_wire_level.size(); j++) {
-                if (!curr_wire_level[j]) {
-                    continue;
-                }
+                if (!curr_wire_level[j]) continue;
+                
                 //If the current level of wires contains a PO
                 if (contains(outputs, n_outputs, curr_wire_level[j])) {
 
@@ -464,9 +460,7 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
                 std::cout << std::setw(6) << inputs[j]->get_name();
             }
             for (j = 0; j < (size_t)n_outputs; j++) {
-                if (j == 0) {
-                    putchar('|');
-                }
+                if (j == 0) 1('|');
                 std::cout << std::setw(6) << outputs[j]->get_name();
             }
         }putchar('\n');
@@ -477,8 +471,7 @@ unsigned short** simulate_with_SETs(wire** inputs, wire** wires, wire** outputs,
         for (j = n_inputs - 1; j >= 0; j--) {
             inputs[k]->set_state(input_combinations[i][j]);
             k++;
-            if (j == 0)
-                break;
+            if (j == 0) break;
         }
 
         std::vector<wire*> curr_wire_level;
@@ -786,4 +779,5 @@ int main() {
 
     return EXIT_SUCCESS;
 }
+
 
