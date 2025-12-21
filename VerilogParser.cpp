@@ -33,10 +33,8 @@ wire** get_chunk(const std::string key, std::vector<std::string> tokens, std::if
             tokens[i].erase(std::remove(tokens[i].begin(), tokens[i].end(), ','), tokens[i].end());
         }
 
-        if (tokens[0] == key)
-            i = 1;
-        else
-            i = 0;
+        if (tokens[0] == key) i = 1;
+        else i = 0;
 
         for (; i < tokens.size(); i++) {
             if (tokens[i] == "VDD" || tokens[i] == "GND") {
@@ -62,16 +60,10 @@ wire** get_chunk(const std::string key, std::vector<std::string> tokens, std::if
         if (tokens.back()[tokens.back().size() - 1] == ';') {
             tokens[tokens.size() - 1].erase(remove(tokens[tokens.size() - 1].begin(), tokens[tokens.size() - 1].end(), ';'));
 
-            if (key == "input") {
-                wires[n_inputs - 1]->set_name(tokens[tokens.size() - 1]);
-            }
-            else if (key == "output") {
-                wires[n_outputs - 1]->set_name(tokens[tokens.size() - 1]);
-            }
-            else {
-                wires[n_wires - 1]->set_name(tokens[tokens.size() - 1]);
-            }
-
+            if (key == "input") wires[n_inputs - 1]->set_name(tokens[tokens.size() - 1]);
+            else if (key == "output") wires[n_outputs - 1]->set_name(tokens[tokens.size() - 1]);
+            else wires[n_wires - 1]->set_name(tokens[tokens.size() - 1]);
+    
             //Since we found a semicolon the chunk has ended.
             //break and return the pointer
             break;
@@ -794,3 +786,4 @@ int main() {
 
     return EXIT_SUCCESS;
 }
+
